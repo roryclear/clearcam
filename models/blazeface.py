@@ -1,34 +1,26 @@
 from tinygrad import Tensor, nn, TinyJit
-from tinygrad.nn.state import safe_save, safe_load, get_state_dict, load_state_dict
+from tinygrad.nn.state import safe_load, load_state_dict
 from utils.helpers import resize
 
 class BlazeBlock():
-    def __init__(self, c=None, channel_pad=0):
-        if c is not None:
-            self.stride = c.stride
-            self.channel_pad = c.channel_pad
-            self.conv0_tiny = c.conv0_tiny
-            self.conv1_tiny = c.conv1_tiny
-            return
-        
-        self.channel_pad = channel_pad
-    
-    def __call__(self, x):
-        if self.stride == 2:
-            h = x.pad(((0, 0), (0, 0), (0, 2), (0, 2)))
-            x = x.max_pool2d(self.stride, self.stride)
-        else:
-            h = x
+  def __init__(self, channel_pad=0):
+    self.channel_pad = channel_pad
+  
+  def __call__(self, x):
+    h = x
+    if self.stride == 2:
+      h = x.pad(((0, 0), (0, 0), (0, 2), (0, 2)))
+      x = x.max_pool2d(self.stride, self.stride)
 
-        if self.channel_pad > 0:
-            x = x.pad(((0, 0), (0, self.channel_pad), (0, 0), (0, 0)))
+    if self.channel_pad > 0:
+        x = x.pad(((0, 0), (0, self.channel_pad), (0, 0), (0, 0)))
 
 
-        h = self.conv0_tiny(h)
-        h = self.conv1_tiny(h)
-        x += h
-        x = x.relu()
-        return x
+    h = self.conv0_tiny(h)
+    h = self.conv1_tiny(h)
+    x += h
+    x = x.relu()
+    return x
 
 class Seq():
     def __init__(self, size=0):
