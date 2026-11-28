@@ -1238,7 +1238,7 @@ def process_queue():
 
 def process_latest_face(img):
   if global_settings.use_face and str(object_queue[0]).endswith("_0.jpg"):
-    face_img = object_finder.img_to_face(img)
+    face_img = object_finder.blazeface.img_to_face(img)
     
     if face_img is not None:
       cv2.imwrite(str(object_queue[0]).replace("/objects/", "/faces/"), face_img)
