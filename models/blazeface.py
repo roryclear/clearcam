@@ -13,7 +13,7 @@ class BlazeBlock():
       x = x.max_pool2d(self.stride, self.stride)
 
     if self.channel_pad > 0:
-        x = x.pad(((0, 0), (0, self.channel_pad), (0, 0), (0, 0)))
+      x = x.pad(((0, 0), (0, self.channel_pad), (0, 0), (0, 0)))
 
 
     h = self.conv0_tiny(h)
