@@ -332,3 +332,14 @@ def encrypt_file(input_path: Path, output_path: Path, key: str):
     except Exception as e:
         print(f"ENCRYPTION FAILED: {e}")
         return False
+
+class Seq():
+  def __init__(self, size=0):
+    super().__init__()
+    self.list = [None] * size
+  def __len__(self): return len(self.list)
+  def __setitem__(self, key, value): self.list[key] = value
+  def __getitem__(self, idx): return self.list[idx]
+  def __call__(self, x):
+    for y in self.list: x = y(x)
+    return x

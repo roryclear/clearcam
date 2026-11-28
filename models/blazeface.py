@@ -1,6 +1,6 @@
 from tinygrad import Tensor, nn, TinyJit
 from tinygrad.nn.state import safe_load, load_state_dict
-from utils.helpers import resize
+from utils.helpers import resize, Seq
 
 class BlazeBlock():
   def __init__(self, channel_pad=0):
@@ -21,17 +21,6 @@ class BlazeBlock():
     x += h
     x = x.relu()
     return x
-
-class Seq():
-    def __init__(self, size=0):
-        super().__init__()
-        self.list = [None] * size
-    def __len__(self): return len(self.list)
-    def __setitem__(self, key, value): self.list[key] = value
-    def __getitem__(self, idx): return self.list[idx]
-    def __call__(self, x):
-        for y in self.list: x = y(x)
-        return x
 
 class FinalBlazeBlock():
     def __init__(self, f=None):
