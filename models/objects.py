@@ -226,7 +226,7 @@ class ObjectFinder:
         img = f"data/cameras{img}"
         img = cv2.imread(img) 
       img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-      return [self.model.preprocess(img)]
+      return self.model.preprocess(img)
     
     def preprocess_face(self, img):
       if type(img) == bytes: # todo dup of above
