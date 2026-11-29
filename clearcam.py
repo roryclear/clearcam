@@ -261,7 +261,7 @@ class VideoCapture:
         try:
           img = cv2.imread(object_queue[0])
           img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-          clip_latest_img(img)
+          if global_settings.use_clip: clip_latest_img(img)
           process_latest_face(img)
         except Exception as e: print("error in object processing", object_queue[0], e)
         del object_queue[0] 
@@ -1285,38 +1285,37 @@ def set_settings(x): # todo, save to db, do logic in GlobalSettings class, sanit
   global_settings = x
 
 def clip_latest_img(img):
-  if global_settings.use_clip:
-    img = object_finder.preprocess(img)
-    try:
-      data = pickle.load(open(object_queue[0].parent / 'embeddings.pkl', 'rb')) if os.path.exists(object_queue[0].parent / 'embeddings.pkl') else {}
-    except Exception: data = {}
-    if "embeddings" not in data: data["embeddings"] = {}
-    emb = jit_infer(object_finder.model.precompute_embedding, Tensor(img).unsqueeze(0), jit_cache=jit_cache).numpy()
-    data["embeddings"][str(object_queue[0])] = emb
-    pkl_path = object_queue[0].parent / 'embeddings.pkl'
-    tmp_pkl = object_queue[0].parent / 'embeddings.pkl.tmp'
-    with open(tmp_pkl, "wb") as f: pickle.dump(data, f)
-    os.replace(tmp_pkl, pkl_path)
-  
-    cam_name = object_queue[0].parts[object_queue[0].parts.index("cameras")+1:object_queue[0].parts.index("objects")][0]
-    alerts = database.run_get("alerts", cam_name) # todo, get cam_name from file path!
-    for k, v in alerts.items():
-      if time.time() - v.last_det < 60 or not v.is_active(): continue
-      if v.desc is None: continue
-      if not hasattr(v, "desc_emb") or v.desc_emb is None:
-        v.desc_emb = run_encode_text(object_finder, v.desc)
-        database.run_put("alerts", cam_name, v, id=k)
+  img = object_finder.preprocess(img)
+  try:
+    data = pickle.load(open(object_queue[0].parent / 'embeddings.pkl', 'rb')) if os.path.exists(object_queue[0].parent / 'embeddings.pkl') else {}
+  except Exception: data = {}
+  if "embeddings" not in data: data["embeddings"] = {}
+  emb = jit_infer(object_finder.model.precompute_embedding, Tensor(img).unsqueeze(0), jit_cache=jit_cache).numpy()
+  data["embeddings"][str(object_queue[0])] = emb
+  pkl_path = object_queue[0].parent / 'embeddings.pkl'
+  tmp_pkl = object_queue[0].parent / 'embeddings.pkl.tmp'
+  with open(tmp_pkl, "wb") as f: pickle.dump(data, f)
+  os.replace(tmp_pkl, pkl_path)
 
-      similarity = (v.desc_emb @ emb.T).item()
-      print("sim =",similarity,v.desc,object_queue[0])
-      if similarity > v.threshold:
-        send_notif(session_token=global_settings.userID, text=f"Event Detected ({cam_name}: {v.desc})", body_text=None, host=global_settings.server_url)
-        alerts[k].last_det = time.time()
-        database.run_put("alerts", cam_name, alerts[k], k)
-        if global_settings.clearcam_user():
-          seen_time = event_img_info(str(object_queue[0]).split("/")[-1].split(".jpg")[0])["ts"]
-          threading.Thread(target=export_and_upload, kwargs={"cam_name": cam_name, "thumbnail": object_queue[0], "userID": global_settings.userID, "key": global_settings.key, "start": seen_time, "length": 20}, daemon=True).start()
-        break
+  cam_name = object_queue[0].parts[object_queue[0].parts.index("cameras")+1:object_queue[0].parts.index("objects")][0]
+  alerts = database.run_get("alerts", cam_name) # todo, get cam_name from file path!
+  for k, v in alerts.items():
+    if time.time() - v.last_det < 60 or not v.is_active(): continue
+    if v.desc is None: continue
+    if not hasattr(v, "desc_emb") or v.desc_emb is None:
+      v.desc_emb = run_encode_text(object_finder, v.desc)
+      database.run_put("alerts", cam_name, v, id=k)
+
+    similarity = (v.desc_emb @ emb.T).item()
+    print("sim =",similarity,v.desc,object_queue[0])
+    if similarity > v.threshold:
+      send_notif(session_token=global_settings.userID, text=f"Event Detected ({cam_name}: {v.desc})", body_text=None, host=global_settings.server_url)
+      alerts[k].last_det = time.time()
+      database.run_put("alerts", cam_name, alerts[k], k)
+      if global_settings.clearcam_user():
+        seen_time = event_img_info(str(object_queue[0]).split("/")[-1].split(".jpg")[0])["ts"]
+        threading.Thread(target=export_and_upload, kwargs={"cam_name": cam_name, "thumbnail": object_queue[0], "userID": global_settings.userID, "key": global_settings.key, "start": seen_time, "length": 20}, daemon=True).start()
+      break
 
 cams = dict()
 active_subprocesses = []
