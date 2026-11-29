@@ -1289,7 +1289,7 @@ def process_latest_face(img):
     path = Path(str(object_queue[0]).replace("/objects/", "/faces/"))
     cv2.imwrite(path, face_img)
     pkl_path = path.parent / "embeddings.pkl"
-    face_emb = object_finder.adaface(Tensor(face_img).contiguous()).numpy()
+    face_emb = jit_infer(object_finder.adaface, Tensor(face_img).contiguous(), jit_cache=jit_cache).numpy()
     data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
     if "embeddings" not in data: data["embeddings"] = {}
     data["embeddings"][str(object_queue[0])] = face_emb
