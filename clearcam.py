@@ -1272,24 +1272,25 @@ def set_settings(x): # todo, save to db, do logic in GlobalSettings class, sanit
   global_settings = x
 
 def clip_latest_img(img):
-  img = object_finder.model.preprocess(img)
-  pkl_path = object_queue[0].parent / 'embeddings.pkl'
-  data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
-  if "embeddings" not in data: data["embeddings"] = {}
-  emb = jit_infer(object_finder.model, Tensor(img), jit_cache=jit_cache).numpy()
-  data["embeddings"][str(object_queue[0])] = emb
-  tmp_pkl = pkl_path.parent / 'embeddings.pkl.tmp'
-  with open(tmp_pkl, "wb") as f: pickle.dump(data, f)
-  os.replace(tmp_pkl, pkl_path)
-  return emb
+  proc_img = object_finder.model.preprocess(img)
+  if proc_img is not None:
+    pkl_path = object_queue[0].parent / 'embeddings.pkl'
+    data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
+    if "embeddings" not in data: data["embeddings"] = {}
+    emb = jit_infer(object_finder.model, Tensor(proc_img), jit_cache=jit_cache).numpy()
+    data["embeddings"][str(object_queue[0])] = emb
+    tmp_pkl = pkl_path.parent / 'embeddings.pkl.tmp'
+    with open(tmp_pkl, "wb") as f: pickle.dump(data, f)
+    os.replace(tmp_pkl, pkl_path)
+    return emb
 
 def process_latest_face(img):
-  face_img = object_finder.blazeface.preprocess(img)
-  if face_img is not None:
+  proc_img = object_finder.blazeface.preprocess(img)
+  if proc_img is not None:
     path = Path(str(object_queue[0]).replace("/objects/", "/faces/"))
-    cv2.imwrite(path, face_img)
+    cv2.imwrite(path, proc_img)
     pkl_path = path.parent / "embeddings.pkl"
-    face_emb = jit_infer(object_finder.adaface, Tensor(face_img).contiguous(), jit_cache=jit_cache).numpy()
+    face_emb = jit_infer(object_finder.adaface, Tensor(proc_img).contiguous(), jit_cache=jit_cache).numpy()
     data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
     if "embeddings" not in data: data["embeddings"] = {}
     data["embeddings"][str(object_queue[0])] = face_emb
