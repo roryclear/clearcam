@@ -1273,14 +1273,12 @@ def set_settings(x): # todo, save to db, do logic in GlobalSettings class, sanit
 
 def clip_latest_img(img):
   img = object_finder.model.preprocess(img)
-  try:
-    data = pickle.load(open(object_queue[0].parent / 'embeddings.pkl', 'rb')) if os.path.exists(object_queue[0].parent / 'embeddings.pkl') else {}
-  except Exception: data = {}
+  pkl_path = object_queue[0].parent / 'embeddings.pkl'
+  data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
   if "embeddings" not in data: data["embeddings"] = {}
   emb = jit_infer(object_finder.model, Tensor(img), jit_cache=jit_cache).numpy()
   data["embeddings"][str(object_queue[0])] = emb
-  pkl_path = object_queue[0].parent / 'embeddings.pkl'
-  tmp_pkl = object_queue[0].parent / 'embeddings.pkl.tmp'
+  tmp_pkl = pkl_path.parent / 'embeddings.pkl.tmp'
   with open(tmp_pkl, "wb") as f: pickle.dump(data, f)
   os.replace(tmp_pkl, pkl_path)
   return emb
