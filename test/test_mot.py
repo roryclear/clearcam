@@ -1,10 +1,12 @@
 from detection.yolov9 import YOLOv9, fetch
 from utils.helpers import draw_bounding_boxes, jit_infer
 import cv2
-from tinygrad import Tensor
+from tinygrad import Tensor, TinyJit
 from tinygrad.dtype import dtypes
 import numpy as np
 from pathlib import Path
+
+# e2e test..too slow, use test_ocsort and/or test_yolo
 
 if __name__ == "__main__":
   from ocsort_tracker import ocsort
@@ -20,7 +22,9 @@ if __name__ == "__main__":
   if draw: out = cv2.VideoWriter(f"test_outputs/out_{size}.mp4", cv2.VideoWriter_fourcc(*"mp4v"), 30, (w, h))
 
   model = YOLOv9(size, res=960)
-  expected = 156
+  model_jit = TinyJit(model)
+
+  expected = 150
 
   i = 0
   ppl = set()
@@ -28,8 +32,9 @@ if __name__ == "__main__":
     ret, im0 = cap.read()
     if not ret: break
     im = im0
+    im = model.cv2_preprocess(im)
     im = Tensor(im).cast(dtypes.float32)
-    pred = jit_infer(model, x=im, jit_cache=jit_cache).numpy()
+    pred = model_jit(im).numpy()
     online_targets = ocs_tracker.update(pred, 0.25)
     preds = []
     for x in online_targets:
