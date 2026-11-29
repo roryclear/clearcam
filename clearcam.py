@@ -1288,9 +1288,9 @@ def clip_latest_img(img):
 def process_latest_face(img):
   face_img = object_finder.blazeface.preprocess(img)
   if face_img is not None:
-    cv2.imwrite(str(object_queue[0]).replace("/objects/", "/faces/"), face_img)
-    date = object_queue[0].parent.name
-    pkl_path = object_queue[0].parent.parent.parent / "faces" / date /  "embeddings.pkl"
+    path = Path(str(object_queue[0]).replace("/objects/", "/faces/"))
+    cv2.imwrite(path, face_img)
+    pkl_path = path.parent / "embeddings.pkl"
     face_emb = object_finder.adaface(Tensor(face_img).contiguous()).numpy()
     data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
     if "embeddings" not in data: data["embeddings"] = {}
