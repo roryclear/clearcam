@@ -1290,12 +1290,15 @@ def process_latest_face(img_path):
     path = Path(str(img_path).replace("/objects/", "/faces/"))
     cv2.imwrite(path, proc_img)
     pkl_path = path.parent / "embeddings.pkl"
-    face_emb = jit_infer(object_finder.adaface, Tensor(proc_img).contiguous(), jit_cache=jit_cache).numpy()
+    emb = jit_infer(object_finder.adaface, Tensor(proc_img).contiguous(), jit_cache=jit_cache).numpy()
     data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
     if "embeddings" not in data: data["embeddings"] = {}
-    data["embeddings"][str(img_path)] = face_emb
+    data["embeddings"][str(img_path)] = emb
     pkl_path.parent.mkdir(parents=True, exist_ok=True)
-    pickle.dump(data, open(pkl_path, "wb"))  
+    tmp_pkl = pkl_path.parent / 'embeddings.pkl.tmp'
+    with open(tmp_pkl, "wb") as f: pickle.dump(data, f)
+    os.replace(tmp_pkl, pkl_path)
+    return emb
 
 def check_clip_alerts(emb):
   cam_name = object_queue[0].parts[object_queue[0].parts.index("cameras")+1:object_queue[0].parts.index("objects")][0]
