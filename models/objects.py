@@ -278,7 +278,6 @@ class ObjectFinder:
 
     def _load_all_embeddings(self, face=False):
         total_loaded = 0
-        valid_paths = set()
         cache_filename = "embeddings.pkl"
         target_embeddings = self.face_embeddings if face else self.image_embeddings
 
@@ -294,11 +293,8 @@ class ObjectFinder:
             if not os.path.exists(cache_file): continue
             with open(cache_file, "rb") as f: cache = pickle.load(f)
             folder_embeddings = cache.get("embeddings", {})
-            valid_paths.update(folder_embeddings.keys())
             target_embeddings.update(folder_embeddings)
             total_loaded += len(folder_embeddings)
-        stale_keys = set(target_embeddings.keys()) - valid_paths
-        for k in stale_keys: del target_embeddings[k]
 
         if face:
           self.face_embeddings = target_embeddings
