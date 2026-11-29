@@ -1238,20 +1238,6 @@ def process_queue():
   result = fn(*args)
   result_queue.put(result)
 
-def process_latest_face(img):
-  face_img = object_finder.blazeface.preprocess(img)
-
-  if face_img is not None:
-    cv2.imwrite(str(object_queue[0]).replace("/objects/", "/faces/"), face_img)
-    date = object_queue[0].parent.name
-    pkl_path = object_queue[0].parent.parent.parent / "faces" / date /  "embeddings.pkl"
-    face_emb = object_finder.adaface(Tensor(face_img).contiguous()).numpy()
-    data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
-    if "embeddings" not in data: data["embeddings"] = {}
-    data["embeddings"][str(object_queue[0])] = face_emb
-    pkl_path.parent.mkdir(parents=True, exist_ok=True)
-    pickle.dump(data, open(pkl_path, "wb"))  
-
 def set_settings(x): # todo, save to db, do logic in GlobalSettings class, sanitize inputs so yolo doesn't crash
   global global_settings
   global model
@@ -1299,6 +1285,19 @@ def clip_latest_img(img):
   os.replace(tmp_pkl, pkl_path)
   return emb
 
+def process_latest_face(img):
+  face_img = object_finder.blazeface.preprocess(img)
+
+  if face_img is not None:
+    cv2.imwrite(str(object_queue[0]).replace("/objects/", "/faces/"), face_img)
+    date = object_queue[0].parent.name
+    pkl_path = object_queue[0].parent.parent.parent / "faces" / date /  "embeddings.pkl"
+    face_emb = object_finder.adaface(Tensor(face_img).contiguous()).numpy()
+    data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
+    if "embeddings" not in data: data["embeddings"] = {}
+    data["embeddings"][str(object_queue[0])] = face_emb
+    pkl_path.parent.mkdir(parents=True, exist_ok=True)
+    pickle.dump(data, open(pkl_path, "wb"))  
 
 def check_clip_alerts(emb):
   cam_name = object_queue[0].parts[object_queue[0].parts.index("cameras")+1:object_queue[0].parts.index("objects")][0]
