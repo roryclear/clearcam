@@ -259,12 +259,10 @@ class VideoCapture:
       process_queue()
       if len(object_queue) > 0:
         try:
-          img = cv2.imread(object_queue[0])
-          img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
           if global_settings.use_clip:
-            emb = clip_latest_img(img)
+            emb = clip_latest_img(object_queue[0])
             check_clip_alerts(emb)
-          if global_settings.use_face and str(object_queue[0]).endswith("_0.jpg"): process_latest_face(img)
+          if global_settings.use_face and str(object_queue[0]).endswith("_0.jpg"): process_latest_face(object_queue[0])
         except Exception as e: print("error in object processing", object_queue[0], e)
         del object_queue[0] 
            
@@ -1271,29 +1269,31 @@ def set_settings(x): # todo, save to db, do logic in GlobalSettings class, sanit
     print("DONE")
   global_settings = x
 
-def clip_latest_img(img):
+def clip_latest_img(img_path):
+  img = cv2.cvtColor(cv2.imread(img_path), cv2.COLOR_BGR2RGB)
   proc_img = object_finder.model.preprocess(img)
   if proc_img is not None:
-    pkl_path = object_queue[0].parent / 'embeddings.pkl'
+    pkl_path = img_path.parent / 'embeddings.pkl'
     data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
     if "embeddings" not in data: data["embeddings"] = {}
     emb = jit_infer(object_finder.model, Tensor(proc_img), jit_cache=jit_cache).numpy()
-    data["embeddings"][str(object_queue[0])] = emb
+    data["embeddings"][str(img_path)] = emb
     tmp_pkl = pkl_path.parent / 'embeddings.pkl.tmp'
     with open(tmp_pkl, "wb") as f: pickle.dump(data, f)
     os.replace(tmp_pkl, pkl_path)
     return emb
 
-def process_latest_face(img):
+def process_latest_face(img_path):
+  img = cv2.cvtColor(cv2.imread(img_path), cv2.COLOR_BGR2RGB)
   proc_img = object_finder.blazeface.preprocess(img)
   if proc_img is not None:
-    path = Path(str(object_queue[0]).replace("/objects/", "/faces/"))
+    path = Path(str(img_path).replace("/objects/", "/faces/"))
     cv2.imwrite(path, proc_img)
     pkl_path = path.parent / "embeddings.pkl"
     face_emb = jit_infer(object_finder.adaface, Tensor(proc_img).contiguous(), jit_cache=jit_cache).numpy()
     data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
     if "embeddings" not in data: data["embeddings"] = {}
-    data["embeddings"][str(object_queue[0])] = face_emb
+    data["embeddings"][str(img_path)] = face_emb
     pkl_path.parent.mkdir(parents=True, exist_ok=True)
     pickle.dump(data, open(pkl_path, "wb"))  
 
