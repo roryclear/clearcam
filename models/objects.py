@@ -70,6 +70,7 @@ class OpenCLIP:
     load_state_dict(self, state_dict)
       
   def precompute_embedding(self, x):
+    if len(x.shape) == 3:x = x.unsqueeze(0)
     x = self.visual_conv1(x)
     x = x.reshape(x.shape[0], x.shape[1], -1)
     x = x.permute(0, 2, 1)
@@ -181,13 +182,14 @@ class ObjectFinder:
         self.face = False # todo
         self.jit_cache = {}
 
-    def init_clip(self):
+    def init_clip(self, prewarm=True):
       if self.clip: return
       self.clip = True
       self.model = OpenCLIP()
-      print("prewarming CLIP....")
-      for _ in range(2): _ = self.model._encode_text("text here", realize=True)
-      for _ in range(2): _ = jit_infer(self.model.precompute_embedding, Tensor.rand(1, 3, 224, 224), jit_cache=self.jit_cache).numpy()
+      if prewarm:
+        print("prewarming CLIP....")
+        for _ in range(2): _ = self.model._encode_text("text here", realize=True)
+        for _ in range(2): _ = jit_infer(self.model.precompute_embedding, Tensor.rand(3, 224, 224), jit_cache=self.jit_cache).numpy()
       print("DONE")
 
     def turn_off_clip(self):

@@ -17,5 +17,5 @@ def teset_clip_jit():
 if __name__ == "__main__":
   jit_cache = {}
   clip = ObjectFinder()
-  clip.init_clip()
+  clip.init_clip(prewarm=False)
   teset_clip_jit()
