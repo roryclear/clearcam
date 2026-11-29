@@ -262,7 +262,7 @@ class VideoCapture:
           img = cv2.imread(object_queue[0])
           img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
           if global_settings.use_clip: clip_latest_img(img)
-          process_latest_face(img)
+          if global_settings.use_face and str(object_queue[0]).endswith("_0.jpg"): process_latest_face(img)
         except Exception as e: print("error in object processing", object_queue[0], e)
         del object_queue[0] 
            
@@ -1237,19 +1237,18 @@ def process_queue():
   result_queue.put(result)
 
 def process_latest_face(img):
-  if global_settings.use_face and str(object_queue[0]).endswith("_0.jpg"):
-    face_img = object_finder.blazeface.img_to_face(img)
-    
-    if face_img is not None:
-      cv2.imwrite(str(object_queue[0]).replace("/objects/", "/faces/"), face_img)
-      date = object_queue[0].parent.name
-      pkl_path = object_queue[0].parent.parent.parent / "faces" / date /  "embeddings.pkl"
-      face_emb = object_finder.adaface(Tensor(face_img).contiguous()).numpy()
-      data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
-      if "embeddings" not in data: data["embeddings"] = {}
-      data["embeddings"][str(object_queue[0])] = face_emb
-      pkl_path.parent.mkdir(parents=True, exist_ok=True)
-      pickle.dump(data, open(pkl_path, "wb"))  
+  face_img = object_finder.blazeface.img_to_face(img)
+  
+  if face_img is not None:
+    cv2.imwrite(str(object_queue[0]).replace("/objects/", "/faces/"), face_img)
+    date = object_queue[0].parent.name
+    pkl_path = object_queue[0].parent.parent.parent / "faces" / date /  "embeddings.pkl"
+    face_emb = object_finder.adaface(Tensor(face_img).contiguous()).numpy()
+    data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
+    if "embeddings" not in data: data["embeddings"] = {}
+    data["embeddings"][str(object_queue[0])] = face_emb
+    pkl_path.parent.mkdir(parents=True, exist_ok=True)
+    pickle.dump(data, open(pkl_path, "wb"))  
 
 def set_settings(x): # todo, save to db, do logic in GlobalSettings class, sanitize inputs so yolo doesn't crash
   global global_settings
