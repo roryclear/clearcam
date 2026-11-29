@@ -261,7 +261,9 @@ class VideoCapture:
         try:
           img = cv2.imread(object_queue[0])
           img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-          if global_settings.use_clip: clip_latest_img(img)
+          if global_settings.use_clip:
+            emb = clip_latest_img(img)
+            check_clip_alerts(emb)
           if global_settings.use_face and str(object_queue[0]).endswith("_0.jpg"): process_latest_face(img)
         except Exception as e: print("error in object processing", object_queue[0], e)
         del object_queue[0] 
@@ -1295,7 +1297,10 @@ def clip_latest_img(img):
   tmp_pkl = object_queue[0].parent / 'embeddings.pkl.tmp'
   with open(tmp_pkl, "wb") as f: pickle.dump(data, f)
   os.replace(tmp_pkl, pkl_path)
+  return emb
 
+
+def check_clip_alerts(emb):
   cam_name = object_queue[0].parts[object_queue[0].parts.index("cameras")+1:object_queue[0].parts.index("objects")][0]
   alerts = database.run_get("alerts", cam_name) # todo, get cam_name from file path!
   for k, v in alerts.items():
