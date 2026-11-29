@@ -69,7 +69,7 @@ class OpenCLIP:
     state_dict = safe_load(fetch("https://huggingface.co/roryclear/CLIP-ViT-L-14-laion2B-s32B-b82K/resolve/main/CLIP-ViT-L-14-laion2B-s32B-b82K.safetensors"))
     load_state_dict(self, state_dict)
       
-  def precompute_embedding(self, x):
+  def __call__(self, x):
     if len(x.shape) == 3:x = x.unsqueeze(0)
     x = self.visual_conv1(x)
     x = x.reshape(x.shape[0], x.shape[1], -1)
@@ -189,7 +189,7 @@ class ObjectFinder:
       if prewarm:
         print("prewarming CLIP....")
         for _ in range(2): _ = self.model._encode_text("text here", realize=True)
-        for _ in range(2): _ = jit_infer(self.model.precompute_embedding, Tensor.rand(3, 224, 224), jit_cache=self.jit_cache).numpy()
+        for _ in range(2): _ = jit_infer(self.model, Tensor.rand(3, 224, 224), jit_cache=self.jit_cache).numpy()
       print("DONE")
 
     def turn_off_clip(self):
