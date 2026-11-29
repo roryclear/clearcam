@@ -1284,7 +1284,7 @@ def set_settings(x): # todo, save to db, do logic in GlobalSettings class, sanit
   global_settings = x
 
 def clip_latest_img(img):
-  img = object_finder.preprocess(img)
+  img = object_finder.model.preprocess(img)
   try:
     data = pickle.load(open(object_queue[0].parent / 'embeddings.pkl', 'rb')) if os.path.exists(object_queue[0].parent / 'embeddings.pkl') else {}
   except Exception: data = {}

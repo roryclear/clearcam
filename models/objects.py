@@ -120,6 +120,13 @@ class OpenCLIP:
     if realize: return text_emb.numpy()
     return text_emb
 
+  def preprocess(self, img):
+    img = cv2.resize(img, (224, 224), interpolation=cv2.INTER_CUBIC)
+    img = img.astype(np.float32) / 255.0
+    img = (img - 0.5) / 0.5
+    img = np.transpose(img, (2, 0, 1))
+    return img
+
 @TinyJit
 def encode_text(model, text):
   x = text
@@ -212,13 +219,6 @@ class ObjectFinder:
                             object_folders.append(date_path)
         return object_folders
 
-    def preprocess(self, img):
-        img = cv2.resize(img, (224, 224), interpolation=cv2.INTER_CUBIC)
-        img = img.astype(np.float32) / 255.0
-        img = (img - 0.5) / 0.5
-        img = np.transpose(img, (2, 0, 1))
-        return img
-
     def preprocess_clip(self, img):
       if type(img) == bytes:
         img = cv2.imdecode(np.frombuffer(img, np.uint8), cv2.IMREAD_COLOR)
@@ -226,7 +226,7 @@ class ObjectFinder:
         img = f"data/cameras{img}"
         img = cv2.imread(img) 
       img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-      return [self.preprocess(img)]
+      return [self.model.preprocess(img)]
     
     def preprocess_face(self, img):
       if type(img) == bytes: # todo dup of above
