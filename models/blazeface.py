@@ -222,7 +222,7 @@ class BlazeFace():
         return boxes * final_mask.unsqueeze(-1)
 
     # todo rename to match future lpr?
-    def img_to_face(self, orig):
+    def preprocess(self, orig):
       orig_full = orig.copy()
       h, w = orig.shape[:2]
       scale = 640 / max(h, w)

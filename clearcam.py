@@ -1237,8 +1237,8 @@ def process_queue():
   result_queue.put(result)
 
 def process_latest_face(img):
-  face_img = object_finder.blazeface.img_to_face(img)
-  
+  face_img = object_finder.blazeface.preprocess(img)
+
   if face_img is not None:
     cv2.imwrite(str(object_queue[0]).replace("/objects/", "/faces/"), face_img)
     date = object_queue[0].parent.name

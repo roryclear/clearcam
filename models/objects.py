@@ -235,7 +235,7 @@ class ObjectFinder:
         img = f"data/cameras{img}"
         img = cv2.imread(img) 
       img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-      if img.shape != (112, 112, 3): img = self.blazeface.img_to_face(img)
+      if img.shape != (112, 112, 3): img = self.blazeface.preprocess(img)
       return img
 
     def search(self, query=None, top_k=10, cam_name=None, timestamp=None, text_embedding=None, is_face=False):
