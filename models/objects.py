@@ -277,24 +277,32 @@ class ObjectFinder:
         return results[:top_k]
 
     def _load_all_embeddings(self, face=False):
-        total_loaded = 0
-        cache_filename = "embeddings.pkl"
-        target_embeddings = self.face_embeddings if face else self.image_embeddings
+      total_loaded = 0
+      valid_paths = set()
+      cache_filename = "embeddings.pkl"
+      target_embeddings = self.face_embeddings if face else self.image_embeddings
 
-        for camera_folder in os.listdir(self.base_path):
-          camera_path = os.path.join(self.base_path, camera_folder)
-          objects_path = os.path.join(camera_path, "faces" if face else "objects")
-          if not os.path.isdir(objects_path): continue # todo mp4 can be here
-          for date_folder in os.listdir(objects_path):
-            cache_file = os.path.join(objects_path, date_folder, cache_filename)
-            with open(cache_file, "rb") as f: cache = pickle.load(f)
-            folder_embeddings = cache.get("embeddings", {})
-            target_embeddings.update(folder_embeddings)
-            total_loaded += len(folder_embeddings)
+      for camera_folder in os.listdir(self.base_path):
+        camera_path = os.path.join(self.base_path, camera_folder)
+        if not os.path.isdir(camera_path): continue
+        objects_path = os.path.join(camera_path, "faces" if face else "objects")
+        if not os.path.isdir(objects_path): continue
+        for date_folder in os.listdir(objects_path):
+          date_path = os.path.join(objects_path, date_folder)
+          if not os.path.isdir(date_path): continue
+          cache_file = os.path.join(date_path, cache_filename)
+          if not os.path.exists(cache_file): continue
+          with open(cache_file, "rb") as f: cache = pickle.load(f)
+          folder_embeddings = cache.get("embeddings", {})
+          valid_paths.update(folder_embeddings.keys())
+          target_embeddings.update(folder_embeddings)
+          total_loaded += len(folder_embeddings)
+      stale_keys = set(target_embeddings.keys()) - valid_paths
+      for k in stale_keys: del target_embeddings[k]
 
-        if face:
-          self.face_embeddings = target_embeddings
-        else:
-          self.image_embeddings = target_embeddings
+      if face:
+        self.face_embeddings = target_embeddings
+      else:
+        self.image_embeddings = target_embeddings
 
-        print(f"\nTotal {'face' if face else 'image'} embeddings loaded: {total_loaded}")
+      print(f"\nTotal {'face' if face else 'image'} embeddings loaded: {total_loaded}")
