@@ -66,7 +66,6 @@ class ADAFACE():
         state_dict = safe_load(fetch("https://huggingface.co/roryclear/AdaFace/resolve/main/adaface_ir50_ms1mv2.safetensors"))
         load_state_dict(self, state_dict)
 
-    @TinyJit
     def __call__(self, x):
         x = ((x[:,:,::-1] / 255.) - 0.5) / 0.5
         x = x.permute(2,0,1).unsqueeze(0)

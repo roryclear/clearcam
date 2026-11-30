@@ -69,7 +69,8 @@ class OpenCLIP:
     state_dict = safe_load(fetch("https://huggingface.co/roryclear/CLIP-ViT-L-14-laion2B-s32B-b82K/resolve/main/CLIP-ViT-L-14-laion2B-s32B-b82K.safetensors"))
     load_state_dict(self, state_dict)
       
-  def precompute_embedding(self, x):
+  def __call__(self, x):
+    if len(x.shape) == 3:x = x.unsqueeze(0)
     x = self.visual_conv1(x)
     x = x.reshape(x.shape[0], x.shape[1], -1)
     x = x.permute(0, 2, 1)
@@ -119,6 +120,13 @@ class OpenCLIP:
     text_emb = encode_text(self, tokens)
     if realize: return text_emb.numpy()
     return text_emb
+
+  def preprocess(self, img):
+    img = cv2.resize(img, (224, 224), interpolation=cv2.INTER_CUBIC)
+    img = img.astype(np.float32) / 255.0
+    img = (img - 0.5) / 0.5
+    img = np.transpose(img, (2, 0, 1))
+    return img
 
 @TinyJit
 def encode_text(model, text):
@@ -174,13 +182,14 @@ class ObjectFinder:
         self.face = False # todo
         self.jit_cache = {}
 
-    def init_clip(self):
+    def init_clip(self, prewarm=True):
       if self.clip: return
       self.clip = True
       self.model = OpenCLIP()
-      print("prewarming CLIP....")
-      for _ in range(2): _ = self.model._encode_text("text here", realize=True)
-      for _ in range(2): _ = jit_infer(self.model.precompute_embedding, Tensor.rand(1, 3, 224, 224), jit_cache=self.jit_cache).numpy()
+      if prewarm:
+        print("prewarming CLIP....")
+        for _ in range(2): _ = self.model._encode_text("text here", realize=True)
+        for _ in range(2): _ = jit_infer(self.model, Tensor.rand(3, 224, 224), jit_cache=self.jit_cache).numpy()
       print("DONE")
 
     def turn_off_clip(self):
@@ -212,13 +221,6 @@ class ObjectFinder:
                             object_folders.append(date_path)
         return object_folders
 
-    def preprocess(self, img):
-        img = cv2.resize(img, (224, 224), interpolation=cv2.INTER_CUBIC)
-        img = img.astype(np.float32) / 255.0
-        img = (img - 0.5) / 0.5
-        img = np.transpose(img, (2, 0, 1))
-        return img
-
     def preprocess_clip(self, img):
       if type(img) == bytes:
         img = cv2.imdecode(np.frombuffer(img, np.uint8), cv2.IMREAD_COLOR)
@@ -226,7 +228,7 @@ class ObjectFinder:
         img = f"data/cameras{img}"
         img = cv2.imread(img) 
       img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-      return [self.preprocess(img)]
+      return self.model.preprocess(img)
     
     def preprocess_face(self, img):
       if type(img) == bytes: # todo dup of above
@@ -235,7 +237,7 @@ class ObjectFinder:
         img = f"data/cameras{img}"
         img = cv2.imread(img) 
       img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-      if img.shape != (112, 112, 3): img = self.blazeface.img_to_face(img)
+      if img.shape != (112, 112, 3): img = self.blazeface.preprocess(img)
       return img
 
     def search(self, query=None, top_k=10, cam_name=None, timestamp=None, text_embedding=None, is_face=False):
@@ -275,32 +277,32 @@ class ObjectFinder:
         return results[:top_k]
 
     def _load_all_embeddings(self, face=False):
-        total_loaded = 0
-        valid_paths = set()
-        cache_filename = "embeddings.pkl"
-        target_embeddings = self.face_embeddings if face else self.image_embeddings
+      total_loaded = 0
+      valid_paths = set()
+      cache_filename = "embeddings.pkl"
+      target_embeddings = self.face_embeddings if face else self.image_embeddings
 
-        for camera_folder in os.listdir(self.base_path):
-          camera_path = os.path.join(self.base_path, camera_folder)
-          if not os.path.isdir(camera_path): continue
-          objects_path = os.path.join(camera_path, "faces" if face else "objects")
-          if not os.path.isdir(objects_path): continue
-          for date_folder in os.listdir(objects_path):
-            date_path = os.path.join(objects_path, date_folder)
-            if not os.path.isdir(date_path): continue
-            cache_file = os.path.join(date_path, cache_filename)
-            if not os.path.exists(cache_file): continue
-            with open(cache_file, "rb") as f: cache = pickle.load(f)
-            folder_embeddings = cache.get("embeddings", {})
-            valid_paths.update(folder_embeddings.keys())
-            target_embeddings.update(folder_embeddings)
-            total_loaded += len(folder_embeddings)
-        stale_keys = set(target_embeddings.keys()) - valid_paths
-        for k in stale_keys: del target_embeddings[k]
+      for camera_folder in os.listdir(self.base_path):
+        camera_path = os.path.join(self.base_path, camera_folder)
+        if not os.path.isdir(camera_path): continue
+        objects_path = os.path.join(camera_path, "faces" if face else "objects")
+        if not os.path.isdir(objects_path): continue
+        for date_folder in os.listdir(objects_path):
+          date_path = os.path.join(objects_path, date_folder)
+          if not os.path.isdir(date_path): continue
+          cache_file = os.path.join(date_path, cache_filename)
+          if not os.path.exists(cache_file): continue
+          with open(cache_file, "rb") as f: cache = pickle.load(f)
+          folder_embeddings = cache.get("embeddings", {})
+          valid_paths.update(folder_embeddings.keys())
+          target_embeddings.update(folder_embeddings)
+          total_loaded += len(folder_embeddings)
+      stale_keys = set(target_embeddings.keys()) - valid_paths
+      for k in stale_keys: del target_embeddings[k]
 
-        if face:
-          self.face_embeddings = target_embeddings
-        else:
-          self.image_embeddings = target_embeddings
+      if face:
+        self.face_embeddings = target_embeddings
+      else:
+        self.image_embeddings = target_embeddings
 
-        print(f"\nTotal {'face' if face else 'image'} embeddings loaded: {total_loaded}")
+      print(f"\nTotal {'face' if face else 'image'} embeddings loaded: {total_loaded}")

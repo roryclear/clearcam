@@ -259,10 +259,10 @@ class VideoCapture:
       process_queue()
       if len(object_queue) > 0:
         try:
-          img = cv2.imread(object_queue[0])
-          img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-          if global_settings.use_clip: clip_latest_img(img)
-          process_latest_face(img)
+          if global_settings.use_clip:
+            emb = get_embeddings(object_queue[0], folder="objects", preproc=object_finder.model.preprocess, model=object_finder.model)
+            check_clip_alerts(emb)
+          if global_settings.use_face and str(object_queue[0]).endswith("_0.jpg"): get_embeddings(object_queue[0], folder="faces", preproc=object_finder.blazeface.preprocess, model=object_finder.adaface)
         except Exception as e: print("error in object processing", object_queue[0], e)
         del object_queue[0] 
            
@@ -639,7 +639,7 @@ def run_search(clip, image_text, top_k, cam_name, selected_dir): return clip.sea
 def run_clip(clip, im, top_k, cam_name, selected_dir, is_face):
   im = clip.preprocess_face(im) if is_face else clip.preprocess_clip(im)
   if im is not None:
-    embedding = clip.adaface(Tensor(im)).numpy() if is_face else jit_infer(clip.model.precompute_embedding, Tensor(im, dtype=dtypes.float32), jit_cache=jit_cache).numpy()
+    embedding = clip.adaface(Tensor(im)).numpy() if is_face else jit_infer(clip.model, Tensor(im, dtype=dtypes.float32), jit_cache=jit_cache).numpy()
     res = clip.search(None, top_k, cam_name, selected_dir, embedding, is_face)
   else:
     res = []
@@ -1236,21 +1236,6 @@ def process_queue():
   result = fn(*args)
   result_queue.put(result)
 
-def process_latest_face(img):
-  if global_settings.use_face and str(object_queue[0]).endswith("_0.jpg"):
-    face_img = object_finder.blazeface.img_to_face(img)
-    
-    if face_img is not None:
-      cv2.imwrite(str(object_queue[0]).replace("/objects/", "/faces/"), face_img)
-      date = object_queue[0].parent.name
-      pkl_path = object_queue[0].parent.parent.parent / "faces" / date /  "embeddings.pkl"
-      face_emb = object_finder.adaface(Tensor(face_img).contiguous()).numpy()
-      data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
-      if "embeddings" not in data: data["embeddings"] = {}
-      data["embeddings"][str(object_queue[0])] = face_emb
-      pkl_path.parent.mkdir(parents=True, exist_ok=True)
-      pickle.dump(data, open(pkl_path, "wb"))  
-
 def set_settings(x): # todo, save to db, do logic in GlobalSettings class, sanitize inputs so yolo doesn't crash
   global global_settings
   global model
@@ -1284,19 +1269,22 @@ def set_settings(x): # todo, save to db, do logic in GlobalSettings class, sanit
     print("DONE")
   global_settings = x
 
-def clip_latest_img(img):
-  img = object_finder.preprocess(img)
-  try:
-    data = pickle.load(open(object_queue[0].parent / 'embeddings.pkl', 'rb')) if os.path.exists(object_queue[0].parent / 'embeddings.pkl') else {}
-  except Exception: data = {}
-  if "embeddings" not in data: data["embeddings"] = {}
-  emb = jit_infer(object_finder.model.precompute_embedding, Tensor(img).unsqueeze(0), jit_cache=jit_cache).numpy()
-  data["embeddings"][str(object_queue[0])] = emb
-  pkl_path = object_queue[0].parent / 'embeddings.pkl'
-  tmp_pkl = object_queue[0].parent / 'embeddings.pkl.tmp'
-  with open(tmp_pkl, "wb") as f: pickle.dump(data, f)
-  os.replace(tmp_pkl, pkl_path)
+def get_embeddings(img_path, folder="objects", preproc=None, model=None):
+  img = cv2.cvtColor(cv2.imread(img_path), cv2.COLOR_BGR2RGB)
+  proc_img = preproc(img)
+  if proc_img is not None:
+    pkl_path = Path(str(img_path).replace("/objects/", f"/{folder}/")).parent / "embeddings.pkl"
+    pkl_path.parent.mkdir(parents=True, exist_ok=True)
+    emb = jit_infer(model, Tensor(proc_img), jit_cache=jit_cache).numpy()
+    data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
+    if "embeddings" not in data: data["embeddings"] = {}
+    data["embeddings"][str(img_path)] = emb
+    tmp_pkl = pkl_path.parent / "embeddings.pkl.tmp"
+    with open(tmp_pkl, "wb") as f: pickle.dump(data, f)
+    os.replace(tmp_pkl, pkl_path)
+    return emb
 
+def check_clip_alerts(emb):
   cam_name = object_queue[0].parts[object_queue[0].parts.index("cameras")+1:object_queue[0].parts.index("objects")][0]
   alerts = database.run_get("alerts", cam_name) # todo, get cam_name from file path!
   for k, v in alerts.items():
