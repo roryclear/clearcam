@@ -1269,7 +1269,7 @@ def set_settings(x): # todo, save to db, do logic in GlobalSettings class, sanit
     print("DONE")
   global_settings = x
 
-def clip_latest_img(img_path, folder="objects", preproc=None, model="None"):
+def clip_latest_img(img_path, folder="objects", preproc=None, model=None):
   img = cv2.cvtColor(cv2.imread(img_path), cv2.COLOR_BGR2RGB)
   proc_img = preproc(img)
   if proc_img is not None:
