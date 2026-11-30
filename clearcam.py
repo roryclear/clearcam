@@ -1290,7 +1290,7 @@ def process_latest_face(img_path, folder="faces", preproc=None, model=None):
   if proc_img is not None:
     pkl_path = Path(str(img_path).replace("/objects/", f"/{folder}/")).parent / "embeddings.pkl"
     pkl_path.parent.mkdir(parents=True, exist_ok=True)
-    emb = jit_infer(model, Tensor(proc_img).contiguous(), jit_cache=jit_cache).numpy()
+    emb = jit_infer(model, Tensor(proc_img), jit_cache=jit_cache).numpy()
     data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
     if "embeddings" not in data: data["embeddings"] = {}
     data["embeddings"][str(img_path)] = emb
