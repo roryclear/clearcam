@@ -1269,11 +1269,11 @@ def set_settings(x): # todo, save to db, do logic in GlobalSettings class, sanit
     print("DONE")
   global_settings = x
 
-def clip_latest_img(img_path):
+def clip_latest_img(img_path, folder="objects"):
   img = cv2.cvtColor(cv2.imread(img_path), cv2.COLOR_BGR2RGB)
   proc_img = object_finder.model.preprocess(img)
   if proc_img is not None:
-    pkl_path = img_path.parent / 'embeddings.pkl'
+    pkl_path = Path(str(img_path).replace("/objects/", f"/{folder}/")).parent / "embeddings.pkl"
     pkl_path.parent.mkdir(parents=True, exist_ok=True)
     emb = jit_infer(object_finder.model, Tensor(proc_img), jit_cache=jit_cache).numpy()
     data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
@@ -1284,11 +1284,11 @@ def clip_latest_img(img_path):
     os.replace(tmp_pkl, pkl_path)
     return emb
 
-def process_latest_face(img_path):
+def process_latest_face(img_path, folder="faces"):
   img = cv2.cvtColor(cv2.imread(img_path), cv2.COLOR_BGR2RGB)
   proc_img = object_finder.blazeface.preprocess(img)
   if proc_img is not None:
-    pkl_path = Path(str(img_path).replace("/objects/", "/faces/")).parent / "embeddings.pkl"
+    pkl_path = Path(str(img_path).replace("/objects/", f"/{folder}/")).parent / "embeddings.pkl"
     pkl_path.parent.mkdir(parents=True, exist_ok=True)
     emb = jit_infer(object_finder.adaface, Tensor(proc_img).contiguous(), jit_cache=jit_cache).numpy()
     data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
