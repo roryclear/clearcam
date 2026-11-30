@@ -260,9 +260,9 @@ class VideoCapture:
       if len(object_queue) > 0:
         try:
           if global_settings.use_clip:
-            emb = clip_latest_img(object_queue[0], preproc=object_finder.model.preprocess, model=object_finder.model)
+            emb = get_embeddings(object_queue[0], folder="objects", preproc=object_finder.model.preprocess, model=object_finder.model)
             check_clip_alerts(emb)
-          if global_settings.use_face and str(object_queue[0]).endswith("_0.jpg"): process_latest_face(object_queue[0], preproc=object_finder.blazeface.preprocess, model=object_finder.adaface)
+          if global_settings.use_face and str(object_queue[0]).endswith("_0.jpg"): get_embeddings(object_queue[0], folder="faces", preproc=object_finder.blazeface.preprocess, model=object_finder.adaface)
         except Exception as e: print("error in object processing", object_queue[0], e)
         del object_queue[0] 
            
@@ -1269,22 +1269,7 @@ def set_settings(x): # todo, save to db, do logic in GlobalSettings class, sanit
     print("DONE")
   global_settings = x
 
-def clip_latest_img(img_path, folder="objects", preproc=None, model=None):
-  img = cv2.cvtColor(cv2.imread(img_path), cv2.COLOR_BGR2RGB)
-  proc_img = preproc(img)
-  if proc_img is not None:
-    pkl_path = Path(str(img_path).replace("/objects/", f"/{folder}/")).parent / "embeddings.pkl"
-    pkl_path.parent.mkdir(parents=True, exist_ok=True)
-    emb = jit_infer(model, Tensor(proc_img), jit_cache=jit_cache).numpy()
-    data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
-    if "embeddings" not in data: data["embeddings"] = {}
-    data["embeddings"][str(img_path)] = emb
-    tmp_pkl = pkl_path.parent / "embeddings.pkl.tmp"
-    with open(tmp_pkl, "wb") as f: pickle.dump(data, f)
-    os.replace(tmp_pkl, pkl_path)
-    return emb
-
-def process_latest_face(img_path, folder="faces", preproc=None, model=None):
+def get_embeddings(img_path, folder="objects", preproc=None, model=None):
   img = cv2.cvtColor(cv2.imread(img_path), cv2.COLOR_BGR2RGB)
   proc_img = preproc(img)
   if proc_img is not None:
