@@ -260,9 +260,9 @@ class VideoCapture:
       if len(object_queue) > 0:
         try:
           if global_settings.use_clip:
-            emb = clip_latest_img(object_queue[0])
+            emb = clip_latest_img(object_queue[0], preproc=object_finder.model.preprocess)
             check_clip_alerts(emb)
-          if global_settings.use_face and str(object_queue[0]).endswith("_0.jpg"): process_latest_face(object_queue[0])
+          if global_settings.use_face and str(object_queue[0]).endswith("_0.jpg"): process_latest_face(object_queue[0], preproc=object_finder.blazeface.preprocess)
         except Exception as e: print("error in object processing", object_queue[0], e)
         del object_queue[0] 
            
@@ -1269,9 +1269,9 @@ def set_settings(x): # todo, save to db, do logic in GlobalSettings class, sanit
     print("DONE")
   global_settings = x
 
-def clip_latest_img(img_path, folder="objects"):
+def clip_latest_img(img_path, folder="objects", preproc=None):
   img = cv2.cvtColor(cv2.imread(img_path), cv2.COLOR_BGR2RGB)
-  proc_img = object_finder.model.preprocess(img)
+  proc_img = preproc(img)
   if proc_img is not None:
     pkl_path = Path(str(img_path).replace("/objects/", f"/{folder}/")).parent / "embeddings.pkl"
     pkl_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1284,9 +1284,9 @@ def clip_latest_img(img_path, folder="objects"):
     os.replace(tmp_pkl, pkl_path)
     return emb
 
-def process_latest_face(img_path, folder="faces"):
+def process_latest_face(img_path, folder="faces", preproc=None):
   img = cv2.cvtColor(cv2.imread(img_path), cv2.COLOR_BGR2RGB)
-  proc_img = object_finder.blazeface.preprocess(img)
+  proc_img = preproc(img)
   if proc_img is not None:
     pkl_path = Path(str(img_path).replace("/objects/", f"/{folder}/")).parent / "embeddings.pkl"
     pkl_path.parent.mkdir(parents=True, exist_ok=True)
