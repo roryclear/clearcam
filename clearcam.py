@@ -1274,9 +1274,10 @@ def clip_latest_img(img_path):
   proc_img = object_finder.model.preprocess(img)
   if proc_img is not None:
     pkl_path = img_path.parent / 'embeddings.pkl'
+    pkl_path.parent.mkdir(parents=True, exist_ok=True)
+    emb = jit_infer(object_finder.model, Tensor(proc_img), jit_cache=jit_cache).numpy()
     data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
     if "embeddings" not in data: data["embeddings"] = {}
-    emb = jit_infer(object_finder.model, Tensor(proc_img), jit_cache=jit_cache).numpy()
     data["embeddings"][str(img_path)] = emb
     tmp_pkl = pkl_path.parent / 'embeddings.pkl.tmp'
     with open(tmp_pkl, "wb") as f: pickle.dump(data, f)
