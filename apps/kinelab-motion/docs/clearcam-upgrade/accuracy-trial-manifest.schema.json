@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ClearCam PT accuracy trial manifest v1",
+  "description": "One local session/reference pair for one endpoint. Use opaque identifiers, synthetic-only examples in Git, and no media or participant data in Git. Not a validate.mjs or Phase 2 browser manifest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocolVersion", "trialId", "split", "groupId", "sessionBlockId", "visit", "trialNumber", "motionId", "exerciseId", "side", "plane", "condition", "input", "measurement", "reference", "sync", "scoreWindowMs"],
+  "properties": {
+    "protocolVersion": { "const": "clearcam-pt08-v1" },
+    "trialId": { "$ref": "#/$defs/id" },
+    "split": { "enum": ["development", "held-out"] },
+    "groupId": { "$ref": "#/$defs/id", "description": "Opaque person, physical fixture or synthetic-family group; same group across all derived rows." },
+    "sessionBlockId": { "$ref": "#/$defs/id" },
+    "visit": { "type": "integer", "minimum": 1 },
+    "trialNumber": { "type": "integer", "minimum": 1 },
+    "motionId": { "enum": ["M01", "M02", "M03", "M04", "F02", "F01"] },
+    "exerciseId": { "enum": ["shoulder_flexion", "shoulder_abduction", "free", "squat", "sit_to_stand"] },
+    "side": { "enum": ["left", "right"] },
+    "plane": { "enum": ["sagittal", "frontal"] },
+    "condition": { "enum": ["nominal", "oblique", "wrong-view", "low-light", "backlit", "crop", "occlusion", "far-side-overlap", "cadence", "partial", "pause", "mid-cycle-start", "loss-re-entry", "mirror-toggle", "setup-reset", "software-control"] },
+    "scoreWindowMs": { "$ref": "#/$defs/window" },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "assetGroupId"],
+      "properties": {
+        "kind": { "enum": ["synthetic-trace", "angle-fixture", "licensed-video", "consented-video"] },
+        "assetGroupId": { "$ref": "#/$defs/id", "description": "Shared by all source variants and derivatives; do not split this group." },
+        "permissionsRef": { "$ref": "#/$defs/id", "description": "Opaque pointer to private authorization record, not the record itself." },
+        "media": { "$ref": "#/$defs/file" }
+      }
+    },
+    "capture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deviceId", "view", "widthPx", "heightPx", "nominalFps", "distanceM", "cameraHeightM", "yawFromNominalDeg", "pitchDeg", "rollDeg", "lightingLux", "lighting", "mirrorPreview", "occlusionWindowsMs"],
+      "properties": {
+        "deviceId": { "$ref": "#/$defs/id" },
+        "view": { "enum": ["side-left", "side-right", "front", "oblique", "wrong-view"] },
+        "widthPx": { "type": "integer", "minimum": 1 },
+        "heightPx": { "type": "integer", "minimum": 1 },
+        "nominalFps": { "type": "number", "exclusiveMinimum": 0 },
+        "distanceM": { "type": "number", "exclusiveMinimum": 0 },
+        "cameraHeightM": { "type": "number", "exclusiveMinimum": 0 },
+        "yawFromNominalDeg": { "type": "number", "minimum": -180, "maximum": 180 },
+        "pitchDeg": { "type": "number", "minimum": -90, "maximum": 90 },
+        "rollDeg": { "type": "number", "minimum": -180, "maximum": 180 },
+        "lightingLux": { "type": "number", "minimum": 0 },
+        "lighting": { "enum": ["diffuse", "low", "backlit"] },
+        "mirrorPreview": { "type": "boolean" },
+        "occlusionWindowsMs": { "type": "array", "items": { "$ref": "#/$defs/window" } },
+        "chairHeightCm": { "type": "number", "exclusiveMinimum": 0 },
+        "armUse": { "enum": ["crossed", "assisted", "other"] }
+      }
+    },
+    "measurement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["session", "appCommit", "configId", "source", "angleSource", "appKey", "outputConvention", "nominalSampleHz"],
+      "properties": {
+        "session": { "$ref": "#/$defs/file" },
+        "appCommit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "configId": { "$ref": "#/$defs/id" },
+        "configEvidence": { "$ref": "#/$defs/file" },
+        "source": { "enum": ["live", "offline"] },
+        "angleSource": { "enum": ["projected-2d", "inferred-3d", "blended", "synthetic-angle-trace"] },
+        "appKey": { "enum": ["leftShoulder", "rightShoulder", "leftElbow", "rightElbow", "leftKnee", "rightKnee"] },
+        "outputConvention": { "enum": ["interior-deg", "shoulder-elevation-deg"] },
+        "nominalSampleHz": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "file", "format", "column", "transform", "nativeConvention", "endpoint"],
+      "properties": {
+        "kind": { "enum": ["synthetic-truth", "fixture-scale", "digitized-2d", "held-goniometry", "optical-projected", "optical-anatomical"] },
+        "file": { "$ref": "#/$defs/file" },
+        "format": { "enum": ["csv", "tsv", "mot", "sto"] },
+        "column": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$" },
+        "transform": { "enum": ["interior", "flexion", "flexion-abs"] },
+        "nativeConvention": { "enum": ["interior", "shoulder-elevation", "positive-flexion", "negative-flexion"] },
+        "endpoint": { "enum": ["peak-elevation", "peak-flexion", "extension-excursion", "minimum-flexion-at-stand"] },
+        "referenceEvidence": { "$ref": "#/$defs/file", "description": "Rater/anchor labels, calibration, resolution and uncertainty appropriate to the reference." }
+      }
+    },
+    "sync": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "appClock", "refClock", "scale", "offsetMs", "maxResidualMs", "referencePreMapped", "comparatorLagMs", "anchors"],
+      "properties": {
+        "method": { "enum": ["known-synthetic", "shared-pts", "independent-pulses"] },
+        "appClock": { "$ref": "#/$defs/clock" },
+        "refClock": { "$ref": "#/$defs/clock" },
+        "scale": { "type": "number", "exclusiveMinimum": 0 },
+        "offsetMs": { "type": "number" },
+        "maxResidualMs": { "type": "number", "minimum": 0 },
+        "referencePreMapped": { "type": "boolean" },
+        "comparatorLagMs": { "type": "number", "description": "Value passed to --lag-ms after any premapping." },
+        "anchors": { "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/anchor" } }
+      },
+      "allOf": [
+        { "if": { "properties": { "referencePreMapped": { "const": true } } }, "then": { "properties": { "comparatorLagMs": { "const": 0 } } }, "else": { "properties": { "scale": { "const": 1 } } } }
+      ]
+    },
+    "eligibilityLedger": { "$ref": "#/$defs/file", "description": "Private per-frame/attempt eligibility and status record, including expected opportunities, clock, source and exclusions." }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "input": { "properties": { "kind": { "enum": ["licensed-video", "consented-video"] } } } } },
+      "then": { "properties": { "input": { "required": ["permissionsRef", "media"] } } }
+    },
+    {
+      "if": { "properties": { "input": { "properties": { "kind": { "const": "synthetic-trace" } } } } },
+      "then": { "properties": { "reference": { "properties": { "kind": { "const": "synthetic-truth" } } } } },
+      "else": {
+        "required": ["capture", "eligibilityLedger"],
+        "properties": { "measurement": { "required": ["configEvidence"] }, "reference": { "required": ["referenceEvidence"] } }
+      }
+    },
+    {
+      "if": { "properties": { "side": { "const": "left" } } },
+      "then": { "properties": { "measurement": { "properties": { "appKey": { "pattern": "^left" } } } } },
+      "else": { "properties": { "measurement": { "properties": { "appKey": { "pattern": "^right" } } } } }
+    }
+  ],
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Z0-9][A-Z0-9_-]{0,63}$" },
+    "clock": { "enum": ["generated", "capture", "media-pts", "presentation", "callback", "instrument"] },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "sha256"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}\\.[A-Za-z0-9]{1,8}$" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["startMs", "endMs"],
+      "properties": {
+        "startMs": { "type": "number", "minimum": 0 },
+        "endMs": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "anchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position", "appMs", "refMs"],
+      "properties": {
+        "position": { "enum": ["start", "midpoint", "end"] },
+        "appMs": { "type": "number" },
+        "refMs": { "type": "number" }
+      }
+    }
+  }
+}

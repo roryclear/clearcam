@@ -1,0 +1,59 @@
+{
+  "protocolVersion": "clearcam-pt08-v1",
+  "trialId": "SYNTH-SQUAT-01",
+  "split": "development",
+  "groupId": "SYNTH-TRIANGLE-SQUAT",
+  "sessionBlockId": "SYNTH-BLOCK-01",
+  "visit": 1,
+  "trialNumber": 1,
+  "motionId": "F02",
+  "exerciseId": "squat",
+  "side": "right",
+  "plane": "sagittal",
+  "condition": "software-control",
+  "input": {
+    "kind": "synthetic-trace",
+    "assetGroupId": "SYNTH-TRIANGLE-SQUAT"
+  },
+  "measurement": {
+    "session": {
+      "name": "synthetic-session.json",
+      "sha256": "dbefbcbe917a37875c205a9cd8104e612400bba7bdc6d894852148c5eb8710be"
+    },
+    "appCommit": "bc6ff40a62d1773c395ed541d3107764858a912e",
+    "configId": "SYNTH-PT08-KNEE-25HZ",
+    "source": "live",
+    "angleSource": "synthetic-angle-trace",
+    "appKey": "rightKnee",
+    "outputConvention": "interior-deg",
+    "nominalSampleHz": 25
+  },
+  "reference": {
+    "kind": "synthetic-truth",
+    "file": {
+      "name": "synthetic-reference.mot",
+      "sha256": "43fc673abd9d3684c2ada4d2960718e43df3a347592cba825c10700ee784622b"
+    },
+    "format": "mot",
+    "column": "knee_angle_r",
+    "transform": "flexion",
+    "nativeConvention": "positive-flexion",
+    "endpoint": "peak-flexion"
+  },
+  "sync": {
+    "method": "known-synthetic",
+    "appClock": "generated",
+    "refClock": "generated",
+    "scale": 1,
+    "offsetMs": 300,
+    "maxResidualMs": 0,
+    "referencePreMapped": false,
+    "comparatorLagMs": 300,
+    "anchors": [
+      { "position": "start", "appMs": 0, "refMs": -300 },
+      { "position": "midpoint", "appMs": 7000, "refMs": 6700 },
+      { "position": "end", "appMs": 14000, "refMs": 13700 }
+    ]
+  },
+  "scoreWindowMs": { "startMs": 0, "endMs": 14000 }
+}
