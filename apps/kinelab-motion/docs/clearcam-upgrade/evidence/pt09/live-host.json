@@ -1,0 +1,763 @@
+{
+  "intervalTargetMs": 1000,
+  "cpuLogicalCount": 32,
+  "psutilVersion": "7.2.2",
+  "browserCpu": "Chrome tree user+system delta, percent of all logical CPUs; short-lived CPU may be omitted",
+  "browserRss": "Sum of Chrome process resident working sets; shared pages can be counted more than once",
+  "gpu": "Whole NVIDIA adapter (index 0), includes other apps; not per-browser or integrated GPU",
+  "samples": [
+    {
+      "startUtcMs": 1796513956706,
+      "endUtcMs": 1796513957707,
+      "browserCpuPct": 0.0,
+      "browserRssMiB": 614.28125,
+      "processes": 11,
+      "nvidiaGpuPct": 0,
+      "nvidiaUsedMiB": 1823,
+      "nvidiaReadUtcMs": 1796513957762
+    },
+    {
+      "startUtcMs": 1796513957707,
+      "endUtcMs": 1796513958707,
+      "browserCpuPct": 0.34166113303237927,
+      "browserRssMiB": 614.78125,
+      "processes": 11,
+      "nvidiaGpuPct": 5,
+      "nvidiaUsedMiB": 1716,
+      "nvidiaReadUtcMs": 1796513958760
+    },
+    {
+      "startUtcMs": 1796513958707,
+      "endUtcMs": 1796513959707,
+      "browserCpuPct": 0.292842125065082,
+      "browserRssMiB": 616.08203125,
+      "processes": 11,
+      "nvidiaGpuPct": 0,
+      "nvidiaUsedMiB": 1763,
+      "nvidiaReadUtcMs": 1796513959788
+    },
+    {
+      "startUtcMs": 1796513959707,
+      "endUtcMs": 1796513960708,
+      "browserCpuPct": 3.954234686734863,
+      "browserRssMiB": 714.37109375,
+      "processes": 12,
+      "nvidiaGpuPct": 45,
+      "nvidiaUsedMiB": 1928,
+      "nvidiaReadUtcMs": 1796513960774
+    },
+    {
+      "startUtcMs": 1796513960708,
+      "endUtcMs": 1796513961708,
+      "browserCpuPct": 3.5637831337774033,
+      "browserRssMiB": 938.55859375,
+      "processes": 14,
+      "nvidiaGpuPct": 8,
+      "nvidiaUsedMiB": 2024,
+      "nvidiaReadUtcMs": 1796513961803
+    },
+    {
+      "startUtcMs": 1796513961708,
+      "endUtcMs": 1796513962708,
+      "browserCpuPct": 2.489594300304262,
+      "browserRssMiB": 954.28515625,
+      "processes": 14,
+      "nvidiaGpuPct": 9,
+      "nvidiaUsedMiB": 1802,
+      "nvidiaReadUtcMs": 1796513962770
+    },
+    {
+      "startUtcMs": 1796513962708,
+      "endUtcMs": 1796513963708,
+      "browserCpuPct": 2.831702489340948,
+      "browserRssMiB": 985.1328125,
+      "processes": 14,
+      "nvidiaGpuPct": 12,
+      "nvidiaUsedMiB": 1802,
+      "nvidiaReadUtcMs": 1796513963772
+    },
+    {
+      "startUtcMs": 1796513963708,
+      "endUtcMs": 1796513964708,
+      "browserCpuPct": 1.0252921969493414,
+      "browserRssMiB": 988.65625,
+      "processes": 14,
+      "nvidiaGpuPct": 17,
+      "nvidiaUsedMiB": 1857,
+      "nvidiaReadUtcMs": 1796513964820
+    },
+    {
+      "startUtcMs": 1796513964708,
+      "endUtcMs": 1796513965708,
+      "browserCpuPct": 1.7575202243862036,
+      "browserRssMiB": 992.328125,
+      "processes": 14,
+      "nvidiaGpuPct": 25,
+      "nvidiaUsedMiB": 1857,
+      "nvidiaReadUtcMs": 1796513965769
+    },
+    {
+      "startUtcMs": 1796513965708,
+      "endUtcMs": 1796513966709,
+      "browserCpuPct": 1.8546317546918323,
+      "browserRssMiB": 997.66015625,
+      "processes": 14,
+      "nvidiaGpuPct": 18,
+      "nvidiaUsedMiB": 1780,
+      "nvidiaReadUtcMs": 1796513966769
+    },
+    {
+      "startUtcMs": 1796513966709,
+      "endUtcMs": 1796513967709,
+      "browserCpuPct": 1.6596357882145074,
+      "browserRssMiB": 1002.75,
+      "processes": 14,
+      "nvidiaGpuPct": 22,
+      "nvidiaUsedMiB": 1783,
+      "nvidiaReadUtcMs": 1796513967782
+    },
+    {
+      "startUtcMs": 1796513967709,
+      "endUtcMs": 1796513968710,
+      "browserCpuPct": 0.780944104194813,
+      "browserRssMiB": 1064.2578125,
+      "processes": 18,
+      "nvidiaGpuPct": 17,
+      "nvidiaUsedMiB": 1782,
+      "nvidiaReadUtcMs": 1796513968768
+    },
+    {
+      "startUtcMs": 1796513968710,
+      "endUtcMs": 1796513969710,
+      "browserCpuPct": 1.3666717180939925,
+      "browserRssMiB": 1062.33984375,
+      "processes": 18,
+      "nvidiaGpuPct": 28,
+      "nvidiaUsedMiB": 1806,
+      "nvidiaReadUtcMs": 1796513969766
+    },
+    {
+      "startUtcMs": 1796513969710,
+      "endUtcMs": 1796513970710,
+      "browserCpuPct": 0.6344751622702487,
+      "browserRssMiB": 1064.41015625,
+      "processes": 18,
+      "nvidiaGpuPct": 38,
+      "nvidiaUsedMiB": 1808,
+      "nvidiaReadUtcMs": 1796513970790
+    },
+    {
+      "startUtcMs": 1796513970710,
+      "endUtcMs": 1796513971711,
+      "browserCpuPct": 3.806821674506119,
+      "browserRssMiB": 1204.90625,
+      "processes": 18,
+      "nvidiaGpuPct": 30,
+      "nvidiaUsedMiB": 1889,
+      "nvidiaReadUtcMs": 1796513971795
+    },
+    {
+      "startUtcMs": 1796513971711,
+      "endUtcMs": 1796513972711,
+      "browserCpuPct": 4.100182378618477,
+      "browserRssMiB": 1167.44140625,
+      "processes": 18,
+      "nvidiaGpuPct": 25,
+      "nvidiaUsedMiB": 1906,
+      "nvidiaReadUtcMs": 1796513972778
+    },
+    {
+      "startUtcMs": 1796513972711,
+      "endUtcMs": 1796513973712,
+      "browserCpuPct": 3.8550984071831906,
+      "browserRssMiB": 1190.87890625,
+      "processes": 18,
+      "nvidiaGpuPct": 6,
+      "nvidiaUsedMiB": 1905,
+      "nvidiaReadUtcMs": 1796513973766
+    },
+    {
+      "startUtcMs": 1796513973712,
+      "endUtcMs": 1796513974713,
+      "browserCpuPct": 4.196277998381579,
+      "browserRssMiB": 1202.30078125,
+      "processes": 18,
+      "nvidiaGpuPct": 9,
+      "nvidiaUsedMiB": 2003,
+      "nvidiaReadUtcMs": 1796513974782
+    },
+    {
+      "startUtcMs": 1796513974713,
+      "endUtcMs": 1796513975713,
+      "browserCpuPct": 4.003072810244195,
+      "browserRssMiB": 1217.17578125,
+      "processes": 18,
+      "nvidiaGpuPct": 23,
+      "nvidiaUsedMiB": 1977,
+      "nvidiaReadUtcMs": 1796513975782
+    },
+    {
+      "startUtcMs": 1796513975713,
+      "endUtcMs": 1796513976713,
+      "browserCpuPct": 3.514086532911546,
+      "browserRssMiB": 1220.3671875,
+      "processes": 18,
+      "nvidiaGpuPct": 27,
+      "nvidiaUsedMiB": 1952,
+      "nvidiaReadUtcMs": 1796513976782
+    },
+    {
+      "startUtcMs": 1796513976713,
+      "endUtcMs": 1796513977713,
+      "browserCpuPct": 2.8805900398344115,
+      "browserRssMiB": 1228.53125,
+      "processes": 18,
+      "nvidiaGpuPct": 24,
+      "nvidiaUsedMiB": 1943,
+      "nvidiaReadUtcMs": 1796513977766
+    },
+    {
+      "startUtcMs": 1796513977713,
+      "endUtcMs": 1796513978713,
+      "browserCpuPct": 3.710351635470097,
+      "browserRssMiB": 1260.71484375,
+      "processes": 20,
+      "nvidiaGpuPct": 30,
+      "nvidiaUsedMiB": 2073,
+      "nvidiaReadUtcMs": 1796513978797
+    },
+    {
+      "startUtcMs": 1796513978713,
+      "endUtcMs": 1796513979714,
+      "browserCpuPct": 2.9776830648235415,
+      "browserRssMiB": 1104.85546875,
+      "processes": 15,
+      "nvidiaGpuPct": 30,
+      "nvidiaUsedMiB": 1992,
+      "nvidiaReadUtcMs": 1796513979800
+    },
+    {
+      "startUtcMs": 1796513979714,
+      "endUtcMs": 1796513980714,
+      "browserCpuPct": 3.564266001023465,
+      "browserRssMiB": 1104.44140625,
+      "processes": 15,
+      "nvidiaGpuPct": 38,
+      "nvidiaUsedMiB": 1968,
+      "nvidiaReadUtcMs": 1796513980810
+    },
+    {
+      "startUtcMs": 1796513980714,
+      "endUtcMs": 1796513981714,
+      "browserCpuPct": 3.416174916562949,
+      "browserRssMiB": 1104.15234375,
+      "processes": 15,
+      "nvidiaGpuPct": 31,
+      "nvidiaUsedMiB": 1908,
+      "nvidiaReadUtcMs": 1796513981781
+    },
+    {
+      "startUtcMs": 1796513981714,
+      "endUtcMs": 1796513982715,
+      "browserCpuPct": 3.855317642625186,
+      "browserRssMiB": 1104.8515625,
+      "processes": 15,
+      "nvidiaGpuPct": 39,
+      "nvidiaUsedMiB": 1964,
+      "nvidiaReadUtcMs": 1796513982781
+    },
+    {
+      "startUtcMs": 1796513982715,
+      "endUtcMs": 1796513983715,
+      "browserCpuPct": 3.808420466865515,
+      "browserRssMiB": 1045.44921875,
+      "processes": 11,
+      "nvidiaGpuPct": 33,
+      "nvidiaUsedMiB": 1952,
+      "nvidiaReadUtcMs": 1796513983782
+    },
+    {
+      "startUtcMs": 1796513983715,
+      "endUtcMs": 1796513984715,
+      "browserCpuPct": 3.026599206596369,
+      "browserRssMiB": 1045.52734375,
+      "processes": 11,
+      "nvidiaGpuPct": 35,
+      "nvidiaUsedMiB": 1888,
+      "nvidiaReadUtcMs": 1796513984781
+    },
+    {
+      "startUtcMs": 1796513984715,
+      "endUtcMs": 1796513985718,
+      "browserCpuPct": 3.94481922811248,
+      "browserRssMiB": 881.00390625,
+      "processes": 11,
+      "nvidiaGpuPct": 22,
+      "nvidiaUsedMiB": 1979,
+      "nvidiaReadUtcMs": 1796513985797
+    },
+    {
+      "startUtcMs": 1796513985718,
+      "endUtcMs": 1796513986718,
+      "browserCpuPct": 2.3916092840799155,
+      "browserRssMiB": 1060.984375,
+      "processes": 11,
+      "nvidiaGpuPct": 17,
+      "nvidiaUsedMiB": 2090,
+      "nvidiaReadUtcMs": 1796513986796
+    },
+    {
+      "startUtcMs": 1796513986718,
+      "endUtcMs": 1796513987718,
+      "browserCpuPct": 4.051155639652181,
+      "browserRssMiB": 1071.265625,
+      "processes": 11,
+      "nvidiaGpuPct": 40,
+      "nvidiaUsedMiB": 2076,
+      "nvidiaReadUtcMs": 1796513987779
+    },
+    {
+      "startUtcMs": 1796513987718,
+      "endUtcMs": 1796513988719,
+      "browserCpuPct": 2.636338326379235,
+      "browserRssMiB": 1077.71875,
+      "processes": 11,
+      "nvidiaGpuPct": 38,
+      "nvidiaUsedMiB": 2174,
+      "nvidiaReadUtcMs": 1796513988780
+    },
+    {
+      "startUtcMs": 1796513988719,
+      "endUtcMs": 1796513989719,
+      "browserCpuPct": 2.977580664668915,
+      "browserRssMiB": 1078.203125,
+      "processes": 11,
+      "nvidiaGpuPct": 32,
+      "nvidiaUsedMiB": 2170,
+      "nvidiaReadUtcMs": 1796513989792
+    },
+    {
+      "startUtcMs": 1796513989719,
+      "endUtcMs": 1796513990719,
+      "browserCpuPct": 3.5641398371085824,
+      "browserRssMiB": 1078.30078125,
+      "processes": 11,
+      "nvidiaGpuPct": 31,
+      "nvidiaUsedMiB": 2159,
+      "nvidiaReadUtcMs": 1796513990787
+    },
+    {
+      "startUtcMs": 1796513990719,
+      "endUtcMs": 1796513991719,
+      "browserCpuPct": 2.8317214596725147,
+      "browserRssMiB": 1078.83984375,
+      "processes": 11,
+      "nvidiaGpuPct": 37,
+      "nvidiaUsedMiB": 1947,
+      "nvidiaReadUtcMs": 1796513991797
+    },
+    {
+      "startUtcMs": 1796513991719,
+      "endUtcMs": 1796513992719,
+      "browserCpuPct": 3.124748457754937,
+      "browserRssMiB": 1070.9296875,
+      "processes": 11,
+      "nvidiaGpuPct": 45,
+      "nvidiaUsedMiB": 2061,
+      "nvidiaReadUtcMs": 1796513992801
+    },
+    {
+      "startUtcMs": 1796513992719,
+      "endUtcMs": 1796513993720,
+      "browserCpuPct": 3.026353224588962,
+      "browserRssMiB": 1068.48046875,
+      "processes": 11,
+      "nvidiaGpuPct": 38,
+      "nvidiaUsedMiB": 2072,
+      "nvidiaReadUtcMs": 1796513993790
+    },
+    {
+      "startUtcMs": 1796513993720,
+      "endUtcMs": 1796513994720,
+      "browserCpuPct": 3.1245285086384738,
+      "browserRssMiB": 1066.12109375,
+      "processes": 11,
+      "nvidiaGpuPct": 34,
+      "nvidiaUsedMiB": 2074,
+      "nvidiaReadUtcMs": 1796513994791
+    },
+    {
+      "startUtcMs": 1796513994720,
+      "endUtcMs": 1796513995720,
+      "browserCpuPct": 3.563888248715828,
+      "browserRssMiB": 1064.64453125,
+      "processes": 11,
+      "nvidiaGpuPct": 35,
+      "nvidiaUsedMiB": 2060,
+      "nvidiaReadUtcMs": 1796513995789
+    },
+    {
+      "startUtcMs": 1796513995720,
+      "endUtcMs": 1796513996722,
+      "browserCpuPct": 3.6541010471431994,
+      "browserRssMiB": 1064.75390625,
+      "processes": 11,
+      "nvidiaGpuPct": 38,
+      "nvidiaUsedMiB": 2005,
+      "nvidiaReadUtcMs": 1796513996788
+    },
+    {
+      "startUtcMs": 1796513996722,
+      "endUtcMs": 1796513997722,
+      "browserCpuPct": 4.441255996171987,
+      "browserRssMiB": 1064.78125,
+      "processes": 11,
+      "nvidiaGpuPct": 40,
+      "nvidiaUsedMiB": 1995,
+      "nvidiaReadUtcMs": 1796513997794
+    },
+    {
+      "startUtcMs": 1796513997722,
+      "endUtcMs": 1796513998723,
+      "browserCpuPct": 4.198447495187583,
+      "browserRssMiB": 1065.0078125,
+      "processes": 11,
+      "nvidiaGpuPct": 31,
+      "nvidiaUsedMiB": 1983,
+      "nvidiaReadUtcMs": 1796513998786
+    },
+    {
+      "startUtcMs": 1796513998723,
+      "endUtcMs": 1796513999723,
+      "browserCpuPct": 3.7583141640652133,
+      "browserRssMiB": 1064.9453125,
+      "processes": 11,
+      "nvidiaGpuPct": 37,
+      "nvidiaUsedMiB": 2020,
+      "nvidiaReadUtcMs": 1796513999800
+    },
+    {
+      "startUtcMs": 1796513999723,
+      "endUtcMs": 1796514000724,
+      "browserCpuPct": 3.2210740584329374,
+      "browserRssMiB": 896.6328125,
+      "processes": 11,
+      "nvidiaGpuPct": 28,
+      "nvidiaUsedMiB": 2071,
+      "nvidiaReadUtcMs": 1796514000801
+    },
+    {
+      "startUtcMs": 1796514000724,
+      "endUtcMs": 1796514001724,
+      "browserCpuPct": 3.026044064063833,
+      "browserRssMiB": 1024.1484375,
+      "processes": 11,
+      "nvidiaGpuPct": 24,
+      "nvidiaUsedMiB": 2043,
+      "nvidiaReadUtcMs": 1796514001800
+    },
+    {
+      "startUtcMs": 1796514001724,
+      "endUtcMs": 1796514002724,
+      "browserCpuPct": 5.221822488355746,
+      "browserRssMiB": 1080.98046875,
+      "processes": 11,
+      "nvidiaGpuPct": 39,
+      "nvidiaUsedMiB": 2068,
+      "nvidiaReadUtcMs": 1796514002785
+    },
+    {
+      "startUtcMs": 1796514002724,
+      "endUtcMs": 1796514003725,
+      "browserCpuPct": 5.028791481449672,
+      "browserRssMiB": 1087.328125,
+      "processes": 11,
+      "nvidiaGpuPct": 36,
+      "nvidiaUsedMiB": 2140,
+      "nvidiaReadUtcMs": 1796514003809
+    },
+    {
+      "startUtcMs": 1796514003725,
+      "endUtcMs": 1796514004725,
+      "browserCpuPct": 4.586962678747345,
+      "browserRssMiB": 1079.82421875,
+      "processes": 11,
+      "nvidiaGpuPct": 25,
+      "nvidiaUsedMiB": 2227,
+      "nvidiaReadUtcMs": 1796514004800
+    },
+    {
+      "startUtcMs": 1796514004725,
+      "endUtcMs": 1796514005726,
+      "browserCpuPct": 4.3923407896353135,
+      "browserRssMiB": 1081.078125,
+      "processes": 11,
+      "nvidiaGpuPct": 23,
+      "nvidiaUsedMiB": 2371,
+      "nvidiaReadUtcMs": 1796514005800
+    },
+    {
+      "startUtcMs": 1796514005726,
+      "endUtcMs": 1796514006726,
+      "browserCpuPct": 3.855250597865959,
+      "browserRssMiB": 1081.64453125,
+      "processes": 11,
+      "nvidiaGpuPct": 28,
+      "nvidiaUsedMiB": 2240,
+      "nvidiaReadUtcMs": 1796514006783
+    },
+    {
+      "startUtcMs": 1796514006726,
+      "endUtcMs": 1796514007727,
+      "browserCpuPct": 3.806721223835891,
+      "browserRssMiB": 1072.58203125,
+      "processes": 11,
+      "nvidiaGpuPct": 37,
+      "nvidiaUsedMiB": 2264,
+      "nvidiaReadUtcMs": 1796514007796
+    },
+    {
+      "startUtcMs": 1796514007727,
+      "endUtcMs": 1796514008727,
+      "browserCpuPct": 4.295517616426869,
+      "browserRssMiB": 1073.68359375,
+      "processes": 11,
+      "nvidiaGpuPct": 37,
+      "nvidiaUsedMiB": 2007,
+      "nvidiaReadUtcMs": 1796514008823
+    },
+    {
+      "startUtcMs": 1796514008727,
+      "endUtcMs": 1796514009728,
+      "browserCpuPct": 4.196772870773462,
+      "browserRssMiB": 1080.84765625,
+      "processes": 11,
+      "nvidiaGpuPct": 40,
+      "nvidiaUsedMiB": 1972,
+      "nvidiaReadUtcMs": 1796514009799
+    },
+    {
+      "startUtcMs": 1796514009728,
+      "endUtcMs": 1796514010728,
+      "browserCpuPct": 4.050584324840461,
+      "browserRssMiB": 1081.11328125,
+      "processes": 11,
+      "nvidiaGpuPct": 39,
+      "nvidiaUsedMiB": 1985,
+      "nvidiaReadUtcMs": 1796514010797
+    },
+    {
+      "startUtcMs": 1796514010728,
+      "endUtcMs": 1796514011729,
+      "browserCpuPct": 3.465423527649965,
+      "browserRssMiB": 1080.63671875,
+      "processes": 11,
+      "nvidiaGpuPct": 39,
+      "nvidiaUsedMiB": 1984,
+      "nvidiaReadUtcMs": 1796514011799
+    },
+    {
+      "startUtcMs": 1796514011729,
+      "endUtcMs": 1796514012729,
+      "browserCpuPct": 4.198789633700805,
+      "browserRssMiB": 1078.203125,
+      "processes": 11,
+      "nvidiaGpuPct": 40,
+      "nvidiaUsedMiB": 1902,
+      "nvidiaReadUtcMs": 1796514012801
+    },
+    {
+      "startUtcMs": 1796514012729,
+      "endUtcMs": 1796514013729,
+      "browserCpuPct": 4.977145012565266,
+      "browserRssMiB": 1078.47265625,
+      "processes": 11,
+      "nvidiaGpuPct": 36,
+      "nvidiaUsedMiB": 1902,
+      "nvidiaReadUtcMs": 1796514013801
+    },
+    {
+      "startUtcMs": 1796514013729,
+      "endUtcMs": 1796514014733,
+      "browserCpuPct": 4.134757520296993,
+      "browserRssMiB": 1078.7109375,
+      "processes": 11,
+      "nvidiaGpuPct": 26,
+      "nvidiaUsedMiB": 1955,
+      "nvidiaReadUtcMs": 1796514014799
+    },
+    {
+      "startUtcMs": 1796514014733,
+      "endUtcMs": 1796514015734,
+      "browserCpuPct": 3.123338383973979,
+      "browserRssMiB": 885.5234375,
+      "processes": 11,
+      "nvidiaGpuPct": 24,
+      "nvidiaUsedMiB": 2078,
+      "nvidiaReadUtcMs": 1796514015800
+    },
+    {
+      "startUtcMs": 1796514015734,
+      "endUtcMs": 1796514016734,
+      "browserCpuPct": 4.39392049505223,
+      "browserRssMiB": 985.9765625,
+      "processes": 11,
+      "nvidiaGpuPct": 17,
+      "nvidiaUsedMiB": 2127,
+      "nvidiaReadUtcMs": 1796514016809
+    },
+    {
+      "startUtcMs": 1796514016734,
+      "endUtcMs": 1796514017734,
+      "browserCpuPct": 6.491723107327725,
+      "browserRssMiB": 1081.0546875,
+      "processes": 11,
+      "nvidiaGpuPct": 35,
+      "nvidiaUsedMiB": 2235,
+      "nvidiaReadUtcMs": 1796514017802
+    },
+    {
+      "startUtcMs": 1796514017734,
+      "endUtcMs": 1796514018735,
+      "browserCpuPct": 4.583774832118837,
+      "browserRssMiB": 1087.15625,
+      "processes": 11,
+      "nvidiaGpuPct": 30,
+      "nvidiaUsedMiB": 2244,
+      "nvidiaReadUtcMs": 1796514018796
+    },
+    {
+      "startUtcMs": 1796514018735,
+      "endUtcMs": 1796514019736,
+      "browserCpuPct": 4.5402642112664156,
+      "browserRssMiB": 1091.16015625,
+      "processes": 11,
+      "nvidiaGpuPct": 32,
+      "nvidiaUsedMiB": 2246,
+      "nvidiaReadUtcMs": 1796514019797
+    },
+    {
+      "startUtcMs": 1796514019736,
+      "endUtcMs": 1796514020736,
+      "browserCpuPct": 4.344587434954657,
+      "browserRssMiB": 1082.37109375,
+      "processes": 11,
+      "nvidiaGpuPct": 36,
+      "nvidiaUsedMiB": 2227,
+      "nvidiaReadUtcMs": 1796514020796
+    },
+    {
+      "startUtcMs": 1796514020736,
+      "endUtcMs": 1796514021739,
+      "browserCpuPct": 4.090906506731381,
+      "browserRssMiB": 1084.390625,
+      "processes": 11,
+      "nvidiaGpuPct": 31,
+      "nvidiaUsedMiB": 2117,
+      "nvidiaReadUtcMs": 1796514021811
+    },
+    {
+      "startUtcMs": 1796514021739,
+      "endUtcMs": 1796514022739,
+      "browserCpuPct": 4.1979056451034005,
+      "browserRssMiB": 1071.87890625,
+      "processes": 11,
+      "nvidiaGpuPct": 37,
+      "nvidiaUsedMiB": 2184,
+      "nvidiaReadUtcMs": 1796514022810
+    },
+    {
+      "startUtcMs": 1796514022739,
+      "endUtcMs": 1796514023739,
+      "browserCpuPct": 4.0999684322768095,
+      "browserRssMiB": 1072.65625,
+      "processes": 11,
+      "nvidiaGpuPct": 40,
+      "nvidiaUsedMiB": 2154,
+      "nvidiaReadUtcMs": 1796514023816
+    },
+    {
+      "startUtcMs": 1796514023739,
+      "endUtcMs": 1796514024739,
+      "browserCpuPct": 3.075599198432306,
+      "browserRssMiB": 1075.04296875,
+      "processes": 11,
+      "nvidiaGpuPct": 43,
+      "nvidiaUsedMiB": 2175,
+      "nvidiaReadUtcMs": 1796514024825
+    },
+    {
+      "startUtcMs": 1796514024739,
+      "endUtcMs": 1796514025741,
+      "browserCpuPct": 3.266322279271435,
+      "browserRssMiB": 1076.11328125,
+      "processes": 11,
+      "nvidiaGpuPct": 37,
+      "nvidiaUsedMiB": 2163,
+      "nvidiaReadUtcMs": 1796514025809
+    },
+    {
+      "startUtcMs": 1796514025741,
+      "endUtcMs": 1796514026741,
+      "browserCpuPct": 3.319655540165995,
+      "browserRssMiB": 1076.890625,
+      "processes": 11,
+      "nvidiaGpuPct": 37,
+      "nvidiaUsedMiB": 2082,
+      "nvidiaReadUtcMs": 1796514026806
+    },
+    {
+      "startUtcMs": 1796514026741,
+      "endUtcMs": 1796514027741,
+      "browserCpuPct": 2.8314275896354224,
+      "browserRssMiB": 1077.28125,
+      "processes": 11,
+      "nvidiaGpuPct": 38,
+      "nvidiaUsedMiB": 2003,
+      "nvidiaReadUtcMs": 1796514027809
+    },
+    {
+      "startUtcMs": 1796514027741,
+      "endUtcMs": 1796514028742,
+      "browserCpuPct": 3.561989652961745,
+      "browserRssMiB": 1077.25390625,
+      "processes": 11,
+      "nvidiaGpuPct": 40,
+      "nvidiaUsedMiB": 2004,
+      "nvidiaReadUtcMs": 1796514028811
+    },
+    {
+      "startUtcMs": 1796514028742,
+      "endUtcMs": 1796514029742,
+      "browserCpuPct": 3.270525129980646,
+      "browserRssMiB": 1077.0546875,
+      "processes": 11,
+      "nvidiaGpuPct": 38,
+      "nvidiaUsedMiB": 1983,
+      "nvidiaReadUtcMs": 1796514029818
+    },
+    {
+      "startUtcMs": 1796514029742,
+      "endUtcMs": 1796514030743,
+      "browserCpuPct": 2.781721302062685,
+      "browserRssMiB": 1076.37109375,
+      "processes": 11,
+      "nvidiaGpuPct": 40,
+      "nvidiaUsedMiB": 1971,
+      "nvidiaReadUtcMs": 1796514030828
+    },
+    {
+      "startUtcMs": 1796514030743,
+      "endUtcMs": 1796514031743,
+      "browserCpuPct": 1.8548017632814506,
+      "browserRssMiB": 826.1796875,
+      "processes": 10,
+      "nvidiaGpuPct": 19,
+      "nvidiaUsedMiB": 2160,
+      "nvidiaReadUtcMs": 1796514031831
+    }
+  ],
+  "commandStartUtcMs": 1796513959788,
+  "commandEndUtcMs": 1796514031831,
+  "commandExit": 0
+}

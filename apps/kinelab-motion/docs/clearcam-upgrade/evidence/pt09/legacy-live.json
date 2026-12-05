@@ -1,0 +1,11 @@
+{
+  "engine": "chromium",
+  "mode": "live",
+  "cases": [
+    {
+      "case": "legacy-live-probe",
+      "sha256": "1d8b0db0c415b096fab1829b270205a7270989376e9b0ab2f50d5963e5938b7c",
+      "error": "{\"exceptionId\":1,\"text\":\"Uncaught (in promise) Error: Missing live timing API. Run against the Phase 2 implementation.\",\"lineNumber\":0,\"columnNumber\":0,\"exception\":{\"type\":\"object\",\"subtype\":\"error\",\"className\":\"Error\",\"description\":\"Error: Missing live timing API. Run against the Phase 2 implementation.\\n    at runInPage (<anonymous>:134:24)\",\"objectId\":\"-7779385043595825388.2.1\"}}"
+    }
+  ]
+}
