@@ -6,7 +6,7 @@
 
 **Predecessor smoke:** `ac48d7f5e8f64432774dd1a76dad9887ff1d1f4e` (`docs/clearcam-upgrade/evidence/baseline-smoke.md`)
 
-**This document:** source-and-test audit of `apps/kinelab-motion`. No production code was edited. No new stack is recommended.
+**This document:** source-and-test audit of `apps/kinelab-motion` plus the card-04 observed UX/privacy run. No production code was edited. No new stack is recommended.
 
 **Clinical disclaimer:** nothing here is a diagnosis, ROM validation, or clinical claim. Joint numbers are software geometry from a single camera.
 
@@ -14,12 +14,12 @@
 
 | Tag | Meaning |
 | --- | --- |
-| **Verified** | Observed in this upgrade lane (predecessor smoke, Node tests, or a command in §12). |
+| **Verified** | Observed in this upgrade lane (predecessor smoke, Node tests, card-04 browser run, or a command table). |
 | **Source-traced** | Present in source with file:line; not re-run live. |
 | **Unknown** | Needs hardware, consented media, or a later card. |
 | **Stale docs** | README or architecture text disagrees with source. |
 
-Reproduction notes are explicit. Live camera, permission, paired clips, and offline-first model load were **not run** on this card (same gaps as the baseline smoke).
+Emulator vs hardware is labelled in §13. Paired clips, offline-first cold cache, Safari/iOS MediaRecorder, and overlay-to-limb alignment remain **not run**. Live permission, tracking-lost, record/replay/delete/export, and network/storage were run on 2026-12-05 (see §13). Need to keep participant media out of Git: hardware frames were stopped without capture; screenshots in `evidence/ux/` are UI plus a labelled synthetic canvas, not a person.
 
 ---
 
@@ -335,19 +335,19 @@ Experimental flags stay off except `AUDIO_CUES` (default on) and `predictiveOver
 
 ---
 
-## 10. Privacy note (source, not a UX audit)
+## 10. Privacy note (pointer)
 
-UX/network observation on a clean profile is **card 04**. From source + smoke only:
+Card 03 left this as source-only. **Card 04 ran the clean-profile UX/network observation** — see §13. Short remainder from source that the live run confirmed:
 
-- Frames are not posted by app code; inference is in-browser after load.
-- First initialize **does** fetch Google/jsDelivr assets and hit `odml.pa.googleapis.com/v1/log` (**verified** HTTP 200, payload unknown).
-- Recordings: localStorage + IndexedDB, origin-scoped, not encrypted (`session-storage.mjs`, `video-store.mjs`).
-- `referrer: no-referrer` on `index.html:7`.
-- Participant media must stay out of Git (none added).
+- Frames are not POSTed by app code; inference is in-browser after model load.
+- First successful `initialize` **does** fetch jsDelivr + Google `.task` and POSTs `odml.pa.googleapis.com/v1/log` (payload is protobuf, not media; §13.7).
+- Recordings: localStorage telemetry + IndexedDB video, origin-scoped, not encrypted.
+- `referrer: no-referrer` on `index.html:7` (**verified** empty `referer` on the odml POST).
+- Participant media is not in Git.
 
 ---
 
-## 11. Commands and outcomes (this card)
+## 11. Commands and outcomes (card 03)
 
 Run from `C:/Users/soren/Projects/clearcam-pt-kanban`.
 
@@ -371,9 +371,161 @@ No red→green production test: this card is documentation-only. Predecessor alr
 
 ## 12. Gaps for downstream cards
 
-- Card 04: real permission, keyboard/contrast, record/replay/delete, HTTPS vs HTTP, distinguish asset vs media vs `odml` log.
-- Hardware FPS, E2E latency, overlay alignment, Safari MediaRecorder.
-- Consented/synthetic paired clips for accuracy (`bench/clip-runner`), still no clinical validation.
+Card 04 closed permission, keyboard/contrast/reflow/reduced-motion, tracking-lost, record/replay/delete/export, and asset-vs-media-vs-odml on this Windows checkout. Remaining:
+
+- Hardware FPS / E2E overlay latency / overlay-to-limb alignment on a mirrored phone camera.
+- Safari/iOS MediaRecorder (webm-first MIME) and a real permission **dialog** (this run auto-granted hardware via `--use-fake-ui-for-media-stream`; headless denied without that flag).
+- Offline-first model load with an empty HTTP cache (this Chrome process had `transferSize: 0` on the Heavy `.task`).
+- Consented/synthetic paired clips for accuracy (`bench/clip-runner`); still no clinical validation.
 - Do not modify `clearcam.py`, `android/`, `ios/`, or push/merge/deploy.
 
 **Retain the pinned app.** Next writers should treat KineLab README §13 limits as **suspect until re-checked against source**, and treat this audit’s file:line table as the processing map.
+
+---
+
+## 13. Observed UX / privacy (card 04)
+
+Measured 2026-12-05 from `C:/Users/soren/Projects/clearcam-pt-kanban` on `clearcam-pt-upgrade`. Starting HEAD `1414302d542663b91e6c3d939f77d338cf0cc27a`. App source vs pin `821149313e5560cabda9fed4fbf25b347111b7e2` was unchanged. `python apps/kinelab-motion/serve.py 4173` bound `127.0.0.1:4173`. Screenshots: `apps/kinelab-motion/docs/clearcam-upgrade/evidence/ux/`. No production code edited. No clinical claim.
+
+### 13.1 Emulator vs hardware (do not mix)
+
+| Lane | What it is | What ran |
+| --- | --- | --- |
+| **Emulator** | Chrome DevTools MCP, `HeadlessChrome/158`, isolated context `kinelab-ux-audit-clean` (clean origin storage). Viewport resized in-process; mobile = `Emulation.setDeviceMetricsOverride` 390×844 @ 2x, `isMobile`/`hasTouch`. | Launch, keyboard, settings, permission-denied, synthetic `canvas.captureStream` camera, tracking-lost, record/replay/export/delete, stop-camera, reduced-motion, reflow. Screenshots 01–07. |
+| **Hardware** | Headed `Chrome/158` (UA **without** `HeadlessChrome`), new `--user-data-dir` under Hermes scratch, `--use-fake-ui-for-media-stream` (auto-accept, **no native dialog observed**). PnP: `Integrated Webcam` and `Integrated IR Webcam` both Status=OK. | `enumerateDevices` + `getUserMedia({audio:false,video:true})` on `http://localhost:4173/`. Track label `Integrated Webcam (0bda:557f)`, settings 640×480 @ 30 fps, `facingMode: user`, then **immediate `track.stop()`** (`readyState` live → ended). **No frames saved, no screenshot of the sensor.** IR camera did **not** appear as a `videoinput`. |
+
+The synthetic stream is **not** the laptop camera. The hardware probe did **not** run MediaPipe, record, or the UI journeys.
+
+### 13.2 Launch (emulator)
+
+`http://localhost:4173/` → `document.readyState === 'complete'`, `isSecureContext: true`, `protocol: http:`, `getUserMedia` present. Status: “Ready. Allow camera access when prompted.” Tracking pill: “Waiting for camera” (STANDBY). Record/Stop/Flip disabled. Sessions badge 0.
+
+On first paint, **no** jsDelivr / Google / odml requests — only 52 localhost GETs (HTML, CSS, ES modules). Model fetch waits until camera start succeeds.
+
+localStorage already had `kinelab_motion_settings_v2` after load (defaults). Index empty.
+
+Footer still reads “No recording or video upload.” Privacy banner (settings) already contradicts that and names Google metrics. **Stale copy, observed live.**
+
+Evidence: `03-launch-desktop-1440.png` (two-column workspace at 1440×900, `grid-template-columns: 1001px 320px`). `01-launch-1028px.png` is the same page under the 1050px breakpoint (telemetry stacked).
+
+### 13.3 Keyboard, contrast / non-color status, reduced motion, reflow
+
+**Keyboard (native Tab, emulator).** From SETTINGS, Tab landed on **Start camera** (`:focus-visible`, outline `rgb(136, 245, 223) solid 2px` / offset 3px). Disabled Stop / Flip / Record are **not** in the tab order. Programmatic focus walk: home link → Sessions → Settings → Start camera → exercise select → model select → angle/arc checkboxes → AUTO/3D/2D toggle → Reset count, then wrap. The AUTO/3D/2D toggle used a different outline (`rgb(255,255,255) solid 3px`, offset 0) under scripted `.focus()` — **unknown** whether that is headless `:focus-visible` vs the CSS rule.
+
+**Contrast / non-color.** Tracking status is text **and** colour:
+
+| State | Pill text | HUD | Classes / colour |
+| --- | --- | --- | --- |
+| Waiting | Waiting for camera | STANDBY | `tiny-status`, text `rgb(133,146,168)`, dot `rgb(123,139,165)` |
+| Lost (synthetic live) | Step into camera view — No body detected | **NO POSE** | `tiny-status is-warning`, text+dot `rgb(246,208,153)` |
+| Permission error | Camera permission denied. … | (idle) | `#app-message.is-error`, `rgb(255,181,174)` — text, not colour alone |
+| Unavailable angles | — | — | `.angle-value.unavailable` `rgb(82,96,117)` |
+| Alignment | PARALLEL vs **UNKNOWN** | | `.segment-badge` words change; colour stayed mint `rgb(114,240,213)` on UNKNOWN |
+| Symmetry | BALANCED vs **NO DATA** | | word change |
+
+WCAG contrast ratios were **not** measured with a meter.
+
+**Reduced motion (emulator).** `prefers-reduced-motion: reduce` → `matchMedia` true. `.rec-pulse` `animation-name: none` / duration 0s; `.ambient` and `.meta-button` `transition: none`. CSS `@media (prefers-reduced-motion: reduce)` at `styles.css:492–497`.
+
+**Narrow viewport (emulator, not a phone).** 390×844 @ dpr 2, `max-width: 680px` true. Workspace one column (`366px`). `.hero-index` and `.hud-bottom-left` `display: none`. `overflow-x` false (`scrollWidth === 390`). Start-camera focus ring still visible. Evidence: `07-narrow-390-reduced-motion.png`. **Not** a hardware phone.
+
+### 13.4 Settings
+
+SETTINGS opens `<dialog>` “Studio Settings” with tabs Camera / Tracking / Overlays / Exercise / Privacy (`aria-selected` toggles). Privacy tab: “Local-Only Execution”, 0 sessions (~0 KB), Clear All Data, Reset Defaults. Evidence: `02-settings-privacy.png`.
+
+There is **no** extra recording-consent dialog. The Record control is the consent surface. The privacy banner admits MediaPipe “anonymous performance and usage metrics to Google.” `privacy.localProcessingOnly` staying true in settings does **not** block CDN or odml (observed).
+
+### 13.5 Permission and camera lifecycle
+
+**Emulator, real `getUserMedia`:** Start camera → `#app-message` “Camera permission denied. Enable camera access in browser settings and retry.” (`NotAllowedError` path in `app.mjs:978–979`). Stop/Record stayed disabled. **No** model/CDN/odml requests on this failed start. Evidence: `04-permission-denied-headless.png` (error text is below the 1440×900 fold; DOM `is-error` is the measurement).
+
+**Emulator, synthetic stream (not hardware):** patched `getUserMedia` to `canvas.captureStream(30)` 640×480 drawing “SYNTHETIC NO-POSE FRAME”. Constraints requested were still `{ audio: false, video: { facingMode: { ideal: "environment" }, 720p, frameRate ideal 30 max 60 } }`. Start camera → “Initializing HEAVY model (GPU)…” → “Tracker ready: HEAVY (GPU)”. Video 640×480 playing. LIVE badge. Record enabled.
+
+**Hardware (headed, auto-grant):** `getUserMedia` **ok** on Integrated Webcam; tracks stopped at once. Native prompt **not** observed. Phone / Safari permission **not run**.
+
+**Stop (emulator, after synthetic live):** “Camera stopped. Frames and tracks cleared from memory.” `video.srcObject` null, pill back to Waiting for camera, STANDBY, Record disabled. Synthetic track `readyState: ended`.
+
+### 13.6 Tracking lost (emulator, synthetic)
+
+No person in the canvas. After Heavy/GPU init:
+
+- HUD **NO POSE**; pill “Step into camera view — No body detected” (`is-warning`).
+- Inference ~29–30 FPS, Heavy, ~7–13 ms listed (headless GPU numbers — **not** a hardware FPS claim).
+- Joints “—”; squat alignment **UNKNOWN**; symmetry **NO DATA**; squat cue “Knee landmarks unavailable…”.
+- Recorded frames later stored `status: "tracking-lost"`, `landmarks: null`.
+
+Evidence: `05-tracking-lost-synthetic.png`. Sit-to-stand “Body tracking lost…” string was **not** exercised (squat module).
+
+### 13.7 Record / replay / export / delete (synthetic only)
+
+Record (~23 s of the labelled canvas):
+
+- Live copy: “Session recording started. Video and joint telemetry storing locally.” Button “Stop REC”, timer 00:06…00:23.
+- Save: “Session recorded: 682 frames, 0 reps saved.” Sessions badge 1. Analytics drawer opened with replay video of the **same synthetic canvas** (📹 in the session list).
+- localStorage: `kinelab_sessions_index_v1` + `kinelab_session_data_session_1796509145888` (160 156 chars). Index `hasVideo: true`. JSON had **no** `videoBlob`. All 682 frames `landmarks: null`, angles null, `status: "tracking-lost"`. MIME claimed `video/webm;codecs=vp9,opus` despite **no audio track**.
+- IndexedDB `kinelab_motion_media_v1` / `session_videos`: one row, 173 454 bytes, same MIME.
+
+Replay: Play → Pause, scrubber 6.3s / 23.4s [f:183] while video showed the synthetic frame. Chart empty (no angles). Results: 00 reps, 00:23, peak —, “0 reps” reliable.
+
+Export (hooked `<a download>`): `session_1796509145888.json` and `.csv`, **blob:** URLs. No new remote requests. CSV columns are interior angles (`export-helpers.mjs`); this session’s cells were empty because angles were null.
+
+Delete: “Session deleted from local storage.” Badge 0. localStorage session data key gone; index `[]` (key remains). IDB `getAll()` **empty**. Replay placeholder “Telemetry Replay (No camera video stream recorded)”.
+
+Stop camera after delete: §13.5.
+
+Evidence: `06-replay-drawer-synthetic.png`. Blob files were **not** added to Git.
+
+### 13.8 Network vs storage (emulator)
+
+Launch (camera not started): localhost app assets only.
+
+After synthetic camera + Heavy init (performance resource timing + DevTools):
+
+| URL | Role | Notes |
+| --- | --- | --- |
+| `http://localhost:4173/**` | App JS/CSS/HTML | Not media, not measurements |
+| `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/+esm` | SDK | HTTP 200, ~39 KB, h2 |
+| `…/wasm/vision_wasm_internal.js` | WASM glue | HTTP 200, ~67 KB |
+| `…/wasm/vision_wasm_internal.wasm` | WASM | HTTP 200, ~3.3 MB, h3 |
+| `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task` | Model weights | HTTP 200; **this process** `transferSize: 0` / `encodedBodySize: 0` — treat as **cached or opaque**; not a cold-download measurement |
+| `POST https://odml.pa.googleapis.com/v1/log` | MediaPipe telemetry | HTTP 200. `content-type: application/x-protobuf`, `content-length: 90`. Empty `referer`. `origin: http://localhost:4173`. Response body empty. Protobuf text includes `1.2.3`. **Not** a video or landmark dump at 90 bytes. Client API key present in `x-goog-api-key` (SDK-bundled; not reproduced here). |
+| `OPTIONS` same odml URL | CORS preflight | HTTP 200 |
+| `GET blob:http://localhost:4173/…` | Replay of **local** WebM | HTTP 206 range; not an upload |
+
+**Not observed:** POST of camera frames, session JSON, or CSV to any host. Export stayed `blob:`. Recording did not add remote media URLs.
+
+`privacy.localProcessingOnly` did not prevent the HTTPS SDK/model/odml traffic.
+
+### 13.9 HTTPS
+
+`serve.py` is **HTTP** on `127.0.0.1`. Browsers treat `http://localhost` as a **secure context** (`isSecureContext: true` on both headless and headed). Camera APIs ran. Model/SDK/odml fetches were **HTTPS**. TLS for the app origin itself was **not** stood up. Non-localhost HTTP (LAN bind) was **not** tried; source still gates on `isSecureContext` (`app.mjs:897–899`).
+
+### 13.10 Unknowns (not assumed)
+
+- Native camera-permission **dialog** UX (only denied-without-prompt in headless, auto-grant on headed).
+- Hardware live pose, FPS, overlay alignment, Flip/facing on the Integrated Webcam.
+- IR webcam as a `getUserMedia` device.
+- Safari / iOS / Android Chrome.
+- Cold (empty-cache) Heavy `.task` bytes.
+- odml protobuf fields beyond the visible `1.2.3` and 90-byte length (not decoded).
+- Whether vp9+opus MIME records silent opus or video-only on this machine (blob size 173 454 bytes for ~23 s).
+- WCAG numeric contrast.
+- Paired-clip bench and real-rep recording.
+
+### 13.11 Commands and outcomes (card 04)
+
+Run from `C:/Users/soren/Projects/clearcam-pt-kanban`.
+
+| Command | Exit | Result |
+| --- | ---: | --- |
+| `git rev-parse --abbrev-ref HEAD` | 0 | `clearcam-pt-upgrade` |
+| `git log -1 --oneline` at start | 0 | `1414302 docs(kinelab): audit repository and KineLab processing pipeline` |
+| `python apps/kinelab-motion/serve.py 4173` | running | `127.0.0.1:4173` |
+| `curl -fsS -o NUL -w '…' http://localhost:4173/` | 0 | HTTP 200, 34316 bytes |
+| Chrome DevTools isolated context + headed CDP probe | 0 | §13.1–13.9 |
+| `node --test apps/kinelab-motion/tests/dom-contract.test.mjs apps/kinelab-motion/tests/session-recorder-video.test.mjs apps/kinelab-motion/tests/video-store.test.mjs` | 0 | 7 passed, 0 failed; 78.1815 ms |
+| `node --test apps/kinelab-motion/tests/*.test.mjs` | 0 | 248 passed, 0 failed/skipped/cancelled/todo; 1229.403 ms |
+| `test -s apps/kinelab-motion/docs/clearcam-upgrade/CLEARCAM_REPOSITORY_AUDIT.md` | 0 | this file |
+| `git diff --exit-code 821149313e5560cabda9fed4fbf25b347111b7e2 -- apps/kinelab-motion/src apps/kinelab-motion/index.html apps/kinelab-motion/styles.css` | 0 | pinned app unchanged |
+
+No red→green production test: documentation and evidence only. Experimental flags were not turned on. NVR / native clients not modified. No push / merge / deploy.
