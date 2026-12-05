@@ -1,0 +1,841 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": 1,
+      "url": "https://cocodataset.org",
+      "title": "COCO dataset terms of use",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "The annotations in this dataset along with this website belong to the COCO Consortium and are licensed under a Creative Commons Attribution 4.0 License.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "The COCO Consortium does not own the copyright of the images. Use of the images must abide by the Flickr Terms of Use.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "url": "https://github.com/google-ai-edge/mediapipe/releases/tag/v0.10.21",
+      "title": "MediaPipe v0.10.21 upstream release",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "07 Feb 22:57",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "url": "https://raw.githubusercontent.com/google-ai-edge/mediapipe/v0.10.21/LICENSE",
+      "title": "MediaPipe v0.10.21 source license",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Apache License Version 2.0, January 2004",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "url": "https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker",
+      "title": "Google Pose Landmarker task and model bundles",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Each PoseLandmarkerResult returns normalized image landmarks, 3D world landmarks, and optional segmentation masks for each detected person:",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "const result = poseLandmarker.detectForVideo(frame, timestampMs);",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "url": "https://ai.google.dev/edge/api/mediapipe/js/tasks-vision.poselandmarker",
+      "title": "Google MediaPipe PoseLandmarker JavaScript API reference",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "detectForVideo(videoFrame: ImageSource, timestamp: number): PoseLandmarkerResult;",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Performs pose detection on the provided video frame and invokes the callback with the response. The method returns synchronously once the callback returns.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "url": "https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite/raw/main/README.md",
+      "title": "Hugging Face LiteRT Community MediaPipe Pose Landmarker Lite model card",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "5.8 MB, FP16 weights",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "≈44 FPS (CPU XNNPACK) / ≈49 FPS (GPU)",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "license: apache-2.0 library_name: mediapipe",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Human life-critical decisions or applications requiring metric-accurate Z depth (Z is predicted relative to mid-hip origin up to scale).",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "url": "https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Full/raw/main/README.md",
+      "title": "Hugging Face LiteRT Community MediaPipe Pose Landmarker Full model card",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "9.4 MB, FP16 weights",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "≈18 FPS (CPU XNNPACK) / ≈40 FPS (GPU)",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "license: apache-2.0 library_name: mediapipe",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "url": "https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Heavy/raw/main/README.md",
+      "title": "Hugging Face LiteRT Community MediaPipe Pose Landmarker Heavy model card",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "30.7 MB, FP16 weights",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "≈4 FPS (CPU XNNPACK) / ≈19 FPS (GPU)",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "license: apache-2.0 library_name: mediapipe",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "url": "https://mediapipe.readthedocs.io/en/latest/solutions/pose.html",
+      "title": "Google MediaPipe legacy BlazePose benchmarks",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "BlazePose GHUM Heavy | 68.1 | 96.4 | 73.0 | 97.2 | 74.0 | 97.5",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "BlazePose GHUM Lite | 20 ms | 25 ms",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "contains only a single person located 2-4 meters from the camera",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "BlazePose GHUM Full | 62.6 | 95.5 | 67.4 | 96.3 | 68.0 | 95.7",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "BlazePose GHUM Lite | 45.0 | 90.2 | 53.6 | 92.5 | 53.8 | 93.5",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "BlazePose GHUM Full | 25 ms | 27 ms",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "BlazePose GHUM Heavy | 53 ms | 38 ms",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "url": "https://developers.google.com/edge/mediapipe/solutions/setup_web",
+      "title": "MediaPipe Tasks Web setup",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Modern browser with WebAssembly support",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Enables hardware acceleration through WebGL/WebGPU (GPU) or WebAssembly (CPU).",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "url": "https://developers.google.com/edge/mediapipe/solutions/setup_android",
+      "title": "Google MediaPipe Tasks Android system requirements",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Android SDK version 28 or higher (minSdk = 28).",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "url": "https://developers.google.com/edge/mediapipe/solutions/setup_ios",
+      "title": "Google MediaPipe Tasks iOS system requirements",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "iOS device or simulator with at least iOS 15.0.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "url": "https://registry.npmjs.org/@tensorflow-models%2fpose-detection",
+      "title": "npm registry pose-detection package version history",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "\"2.1.2\": \"2023-08-28T17:38:44.699Z\", \"2.1.3\": \"2023-08-29T21:38:58.742Z\"",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "\"_id\": \"@tensorflow-models/pose-detection@2.1.3\", \"gitHead\": \"f588523c083f4254050cd76c23ea18bd8fdef934\"",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "url": "https://raw.githubusercontent.com/tensorflow/tfjs-models/master/LICENSE",
+      "title": "TensorFlow.js models source license",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Apache License Version 2.0, January 2004",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "url": "https://raw.githubusercontent.com/tensorflow/tfjs-models/master/pose-detection/src/movenet/README.md",
+      "title": "TensorFlow.js MoveNet-specific API and model options",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Multi-pose detector that detects up to 6 poses.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "An optional string that specifies custom url of the",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "url": "https://raw.githubusercontent.com/tensorflow/tfjs-models/master/pose-detection/README.md",
+      "title": "TensorFlow.js upstream pose-detection API",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "const poses = await detector.estimatePoses(image);",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "url": "https://www.kaggle.com/models/google/movenet/tfLite/singlepose-lightning",
+      "title": "Google MoveNet SinglePose model card and Lightning LiteRT variation",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "This model follows Apache 2.0.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Any form of surveillance or identity recognition is explicitly out of scope and not enabled by this technology.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "A TF Lite format of google/movenet/singlepose/lightning/3",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "url": "https://blog.tensorflow.org/2021/05/next-generation-pose-detection-with-movenet-and-tensorflowjs.html",
+      "title": "Google MoveNet launch and browser benchmarks",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "MoveNet was trained on two datasets: COCO and an internal Google dataset called Active.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Inference speed of MoveNet across different devices and TF.js backends. The first number in each cell is for Lightning, and the second number is for Thunder.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "WebGL | 104 | 77 | 51 | 43 | 34 | 12 | 87 | 82",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "url": "https://blog.tensorflow.org/2021/08/pose-estimation-and-classification-on-edge-devices-with-MoveNet-and-TensorFlow-Lite.html",
+      "title": "Google MoveNet TensorFlow Lite benchmarks",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "These MoveNet models are available in both the TensorFlow Lite FP16 and INT8 quantized formats",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Latency was measured end-to-end using the Android and Raspberry Pi sample apps with TensorFlow 2.5 under sustained load.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "mAP was measured on a subset of the COCO keypoint dataset where we filter and crop each image to contain only one person.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "MoveNet.Thunder (FP16 quantized) | 12.6MB | 72.0 | 155ms | 45ms | 594ms",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "MoveNet.Lightning (FP16 quantized) | 4.8MB | 63.0 | 60ms | 25ms | 186ms",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "url": "https://github.com/CMU-Perceptual-Computing-Lab/openpose/releases/tag/v1.7.0",
+      "title": "OpenPose v1.7.0 upstream release",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "17 Nov 05:48",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "url": "https://raw.githubusercontent.com/CMU-Perceptual-Computing-Lab/openpose/v1.7.0/LICENSE",
+      "title": "CMU OpenPose v1.7.0 license",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "The Software may be used for your own noncommercial internal research purposes.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "You may not distribute, copy or use the Software except as explicitly permitted herein.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "You may not sell, rent, lease, sublicense, lend, time-share or transfer, in whole or in part, or provide third parties access to prior or present versions (or any parts thereof) of the Software.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "url": "https://raw.githubusercontent.com/CMU-Perceptual-Computing-Lab/openpose/v1.7.0/README.md",
+      "title": "CMU OpenPose v1.7.0 README",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Available: command-line demo, C++ wrapper, and C++ API.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "CUDA (Nvidia GPU), OpenCL (AMD GPU), and CPU-only (no GPU) versions.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "3-D triangulation from multiple single views.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "url": "https://raw.githubusercontent.com/CMU-Perceptual-Computing-Lab/openpose/v1.7.0/doc/prerequisites.md",
+      "title": "CMU OpenPose hardware and build prerequisites",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "In addition, CMake automatically downloads all the OpenPose models.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "url": "https://arxiv.org/html/1812.08008",
+      "title": "OpenPose author manuscript full text and tables",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "It is able to run at about 22 FPS in a machine with a Nvidia GTX 1080 Ti while preserving high accuracy",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "75.6 | 0.005 TABLE I: Results on the MPII dataset.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "original body-only models [3] trained on COCO and MPII datasets.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "url": "https://github.com/open-mmlab/mmpose/releases/tag/v1.3.2",
+      "title": "MMPose v1.3.2 upstream release",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "12 Jul 12:18",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "url": "https://raw.githubusercontent.com/open-mmlab/mmpose/v1.3.2/LICENSE",
+      "title": "MMPose v1.3.2 source license",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Apache License Version 2.0, January 2004",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "url": "https://raw.githubusercontent.com/open-mmlab/mmpose/v1.3.2/projects/rtmpose/README.md",
+      "title": "RTMPose upstream model zoo, checkpoints and deployment",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Our RTMPose-m achieves **75.8% AP** on COCO with **90+ FPS** on an Intel i7-11700 CPU and **430+ FPS** on an NVIDIA GTX 1660 Ti GPU.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Flip test is used.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "75.8 | 94.13 | 68.53 | 13.59 | 1.93 | 11.06 | 2.29",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "73.2 | 0.99<br/>13.59 | 0.31<br/>1.93 | 26.613 | 4.312",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "url": "https://mmpose.readthedocs.io/en/latest/user_guides/inference.html",
+      "title": "MMPose Inferencer guide",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "inferencer = MMPoseInferencer('human')",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "url": "https://mmdeploy.readthedocs.io/en/latest/04-supported-codebases/mmpose.html",
+      "title": "MMDeploy MMPose deployment guide",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "SimCC | PoseDetection",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "url": "https://mmpose.readthedocs.io/en/latest/installation.html",
+      "title": "MMPose v1.x installation and dependencies",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "MMPose works on Linux, Windows and macOS. It requires Python 3.7+, CUDA 9.2+ and PyTorch 1.8+.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "url": "https://github.com/open-mmlab/mmpose/releases/tag/v1.3.0",
+      "title": "MMPose v1.3.0 upstream release",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "RTMO is easy to run for inference and deployment. It does not require an extra human detector.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "04 Jan 09:56",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "url": "https://raw.githubusercontent.com/open-mmlab/mmpose/v1.3.2/projects/rtmo/README.md",
+      "title": "RTMO upstream model zoo and deployment",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "\"body7\" refers to a combined dataset composed of [AI Challenger](https://github.com/AIChallenger/AI_Challenger_2017), [COCO](http://cocodataset.org/), [CrowdPose](https://github.com/Jeff-sjtu/CrowdPose), [Halpe](https://github.com/Fang-Haoshu/Halpe-FullBody/), [MPII](http://human-pose.mpi-inf.mpg.de/), [PoseTrack18](https://posetrack.net/users/download.php) and [sub-JHMDB](http://jhmdb.is.tue.mpg.de/dataset).",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "PyTorch **1.12+** is required to export the ONNX model of RTMO!",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "MMDeploy v1.3.1+ is required to deploy RTMO.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "0.838 | 0.947 | 0.893",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "body7 | 19.1 | 0.748",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "url": "https://arxiv.org/abs/2312.07526",
+      "title": "RTMO authors’ paper",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "74.8% AP on COCO val2017 and 141 FPS on a single V100 GPU",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "url": "https://github.com/ultralytics/ultralytics/releases/tag/v8.4.0",
+      "title": "Ultralytics v8.4.0 upstream release",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Ultralytics YOLO26 has arrived.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "14 Jan 03:45",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "url": "https://raw.githubusercontent.com/ultralytics/ultralytics/v8.4.0/LICENSE",
+      "title": "Ultralytics source license at v8.4.0",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "GNU AFFERO GENERAL PUBLIC LICENSE Version 3, 19 November 2007",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "url": "https://www.ultralytics.com/license",
+      "title": "Ultralytics licensing FAQ",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "All Ultralytics YOLO trained models fall under the AGPL-3.0 License by default.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "An Enterprise License is required if you want to use Ultralytics YOLO without open-sourcing your entire project.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "url": "https://docs.ultralytics.com/datasets/pose/coco",
+      "title": "Ultralytics COCO-Pose dataset guide",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "COCO-Pose uses 17 human keypoint types and inherits COCO's standardized metrics",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "url": "https://docs.ultralytics.com/tasks/pose",
+      "title": "Ultralytics Pose API and YOLO26 benchmark table",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "result.keypoints.xy | torch.float32 | (N,K,2) | Pixel keypoints.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "url": "https://docs.ultralytics.com/modes/export",
+      "title": "Ultralytics export API",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "None exports raw one-to-many predictions for external NMS (YOLO26 keeps its NMS-free head on Axelera); True embeds NMS where supported; False selects the NMS-free head when available.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "url": "https://docs.ultralytics.com/models/yolo26",
+      "title": "Ultralytics YOLO26 official model documentation",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "YOLO26n-pose | 640 | 57.2 | 83.3 | 40.3 ± 0.5 | 1.8 ± 0.0",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "YOLO26m-pose | 640 | 68.8 | 89.6 | 218.0 ± 1.5 | 5.0 ± 0.1",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "url": "https://onnxruntime.ai/docs/get-started/with-javascript/web.html",
+      "title": "ONNX Runtime Web browser and EP matrix",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "WebGL support is in maintenance mode.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "WebGPU | ✔️[2] | ✔️[3] | ✔️ | ❌ | ❌ | ❌ | ❌ | ❌",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "url": "https://onnxruntime.ai/docs/tutorials/web",
+      "title": "ONNX Runtime Web tutorial and operator caveats",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "All ONNX operators are supported by WASM but only a subset are currently supported by WebGL, WebGPU and WebNN.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 43,
+      "url": "https://onnxruntime.ai/docs/tutorials/web/deploy.html",
+      "title": "ONNX Runtime Web deployment guidance",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "WebGPU is accessible only to secure contexts.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "If the model contains external data, you need to pass the external data information to ONNX Runtime Web.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "When using WebGPU or WebNN execution provider, the ort-wasm-simd-threaded.jsep.wasm file is used.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 44,
+      "url": "https://onnxruntime.ai/docs/tutorials/web/env-flags-and-session-options.html",
+      "title": "ONNX Runtime Web environment flags and inference options",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Only when the browser supports WebAssembly multi-threading and crossOriginIsolated mode is enabled, multi-threading will be enabled.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "The proxy worker cannot work with WebGPU EP.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Please make sure the the JavaScript code bundle and the WebAssembly binary file(s) are from the same build.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 45,
+      "url": "https://www.tensorflow.org/js/guide/platform_environment",
+      "title": "TensorFlow.js platform and backend guide",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "TensorFlow.js also stores tf.Tensor data as WebGLTextures.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "To explicitly use the WASM backend, we need to call tf.setBackend('wasm').",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 46,
+      "url": "https://raw.githubusercontent.com/tensorflow/tfjs/master/tfjs-backend-webgpu/README.md",
+      "title": "TensorFlow.js WebGPU backend source guide",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "tf.setBackend('webgpu').then(() => main());",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 47,
+      "url": "https://onnxruntime.ai/docs/tutorials/web/ep-webgpu.html",
+      "title": "ONNX Runtime Web WebGPU provider guide",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "import * as ort from 'onnxruntime-web/webgpu';",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "By default, a model’s inputs and outputs are tensors that hold data in CPU memory.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "url": "https://onnxruntime.ai/docs/tutorials/mobile",
+      "title": "ONNX Runtime native mobile deployment",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Applications that run on Android also have support for NNAPI and XNNPACK Applications that run on iOS also have support for CoreML and XNNPACK",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "If the model is quantized, start with the CPU Execution Provider. If the model is not quantized start with XNNPACK. These are the simplest and most consistent as everything is running on CPU.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "If the model is broken into multiple partitions due to the model using operators that the execution provider doesn’t support (e.g., due to older NNAPI versions), performance may degrade.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "url": "https://registry.npmjs.org/@mediapipe%2ftasks-vision/1.2.3",
+      "title": "npm registry MediaPipe Tasks Vision pin",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "\"version\": \"1.2.3\", \"license\": \"Apache-2.0\"",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "url": "https://webkit.org/blog/17333/webkit-features-in-safari-26-0",
+      "title": "WebKit Safari 26 WebGPU announcement",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "WebKit for Safari 26.0 adds support for WebGPU.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 51,
+      "url": "https://webkit.org/blog/14403/updates-to-storage-policy",
+      "title": "WebKit origin storage policy",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "By default, all origins use a best-effort mode, which means their persistence is not guaranteed and their data can be evicted.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 52,
+      "url": "https://developer.android.com/ndk/guides/neuralnetworks",
+      "title": "Android NNAPI deprecation",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "was deprecated in Android 15.",
+          "added": "2026-12-05"
+        }
+      ]
+    }
+  ]
+}
