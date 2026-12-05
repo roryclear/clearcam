@@ -54,6 +54,14 @@
         {
           "text": "const result = poseLandmarker.detectForVideo(frame, timestampMs);",
           "added": "2026-12-05"
+        },
+        {
+          "text": "33 3D keypoints per pose in real-world meters with the midpoint of the hips as the origin",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "x and y are normalized by image width and height; z is depth relative to the midpoint of the hips.",
+          "added": "2026-12-05"
         }
       ]
     },
@@ -833,6 +841,954 @@
       "quotes": [
         {
           "text": "was deprecated in Android 15.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 53,
+      "url": "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1011462",
+      "title": "Uhlrich et al. — OpenCap, PLOS Computational Biology (2023)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "We validated OpenCap using two iPhones against marker-based motion capture and force plate analysis in a cohort of ten healthy individuals for several activities (walking, squatting, rising from a chair, and drop jumps).",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "OpenCap estimated joint angles with a mean absolute error (MAE) of 4.5°, ground reaction forces with an MAE of 6.2% bodyweight, and joint moments with an MAE of 1.2% bodyweight*height (Table 1;",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "OpenCap classified squats as being symmetric or asymmetric with an area under the receiver operator characteristic curve (AUC) of 0.83 and an accuracy of 75% at the optimal symmetry index threshold of 1.13 (Fig 5)",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "OpenCap’s peak knee extension moment estimates could discriminate between the symmetric and asymmetric conditions with AUC = 0.90 and accuracy = 85% at the optimal symmetry index threshold of 1.33 when using the condition instruction (i.e., natural or asymmetric) as ground truth (Fig 6A and 6B).",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Next, the web application guides users to place a checkerboard in view of all cameras, and OpenCap automatically computes the extrinsic parameters (camera transformation relative to the global frame) from a single image of a checkerboard.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Using three cameras did not improve accuracy, but using five cameras mildly reduced error (29 mm for HRNet).",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Participants whose identifiable videos are shared provided written consent to the release of these videos.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "using two iPhones against marker-based motion capture and force plate analysis",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "4.5°, ground reaction forces with an MAE of 6.2% bodyweight, and joint moments with an MAE of 1.2% bodyweight*height",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 54,
+      "url": "https://github.com/stanfordnmbl/opencap-core",
+      "title": "OpenCap core — upstream repository",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "n OpenCap processing pipeline Resources Readme Apache-2.0 license Activity Custom properties Stars 394 stars Wat",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Run this pipeline locally using videos collected near-synchronously from another source (e.g., videos collected synchronously with marker-based motion capture).",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Run this pipeline locally using videos collected near-synchronously from another source",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 55,
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5773117",
+      "title": "Vakanski et al. — UI-PRMD data paper (2018)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Data Set License: UI-PRMD data set is made available under the Open Data Commons Public Domain Dedication and License v1.0",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "A sample of 10 healthy individuals repeated each movement 10 times in front of two sensory systems for motion capturing: a Vicon optical tracker, and a Kinect camera.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 56,
+      "url": "https://github.com/utahmobl/opencap-monocular",
+      "title": "OpenCap Monocular — upstream repository and third-party notices",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "This project is licensed under the PolyForm Noncommercial License 1.0.0 — non-commercial use only.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "The SMPL body models required by this pipeline are licensed by the Max Planck Institute for non-commercial scientific research only.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 57,
+      "url": "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1008935",
+      "title": "Stenum et al. — 2D OpenPose gait against optical MoCap (2021)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Therefore, we analyzed 31 total gait trials (one trial per participant).",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "We used a known distance of 6.30 m between two strips of tape on the floor to dimensionalize pixel coordinates of OpenPose keypoints.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Mean absolute error of joint angles between motion capture and OpenPose left- or right-side views were 4.0° for the hip, 5.6° for the knee and 7.4° for the ankle (Table 6).",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "the mean absolute difference in temporal gait parameters was two motion capture frames (20 ms) and the greatest difference was 10 motion capture frames (100 ms)",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "mean absolute difference was 0.049 m and the greatest difference was 0.204 m",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 58,
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7001893",
+      "title": "Maudsley-Barton et al. — Kinect V2 postural sway (2020)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Good agreement was found for eyes open tasks with a firm support, the agreement decreased as the SOT tasks became more challenging.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "A small disagreement (bias), around 0.1mm, was seen for the conditions that showed no significant difference in calculated sway (a and c). However, as the balance challenge increases, the disagreement between the two methods increases, the largest bias being 1.69mm.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "the Kinect was positioned to capture the rear-view of the participant 2.5 m from the participant at a height of 1.2 m from the floor.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Quiet standing eyes open | 2.96 ±0.94 | 2.84 ±1.10 | 0.12 ±0.38 | 0.004 to 0.232 | -0.62 to 0.86",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "1.69 ±1.63 | 1.130 to 2.244 | -2.03 to 5.41",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 59,
+      "url": "https://arxiv.org/html/2304.09735v1",
+      "title": "Abedi et al. — rehabilitation repetition segmentation, arXiv v1 HTML (2023)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Two co-authors of this paper annotated the start and end of repetitions in each data sample using RGB video playback and the Aegisub software [35].",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Overall, the general many-to-many model with density map output trained with Kinect body joints achieved superior results with the lowest total MAE (0.5313) and the highest total OBO (0.9233) for repetition counting, as well as the highest total IOU (0.6886) and the lowest total MAE-F (28) for repetition segmentation.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Using the proposed method, repetition segmentation is successfully performed with a total IOU of 0.82 and a total MAE-F of 12.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Using the proposed method, repetition segmentation is successfully performed with a total IOU of 0.68 and a total MAE-F of 39.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "the purpose of this paper is not rehabilitation exercise recognition/classification nor rehabilitation exercise quality/correctness assessment.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 60,
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11991502",
+      "title": "Lee et al. — single-camera iBalance shoulder ROM pilot (2025)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "iBalance (version 1.1.0), a single-camera markerless motion capture system, is medical software developed by TeamElysium Inc. (Seoul, Republic of Korea) that specializes in postural measurements.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "The system also showed strong validity compared to the goniometer for flexion (ICC = 0.85 [0.68–0.92]), abduction (ICC = 0.95 [0.94–0.96]), and passive abduction (ICC = 0.97 [0.96–0.98]).",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Patients with adhesive capsulitis exhibited greater variability than healthy individuals.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "The data presented in this study are available upon request from the corresponding author.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Flexion | 0.85 (0.68–0.92) | −5.17 | 18.01",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Abduction | 0.95 (0.94–0.96) | −5.85 | 16.02",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 61,
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10416158",
+      "title": "Kusunose et al. — MediaPipe and LightGBM shoulder abduction (2023)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "The model performance was evaluated using the coefficient of determination R2 and mean absolute percentage error, which were 0.988 and 1.539%, respectively, for the trained model.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "The acquired images were randomly segmented into training samples (80%) for hyperparameter tuning by generating ML models and validation samples (20%) to verify the performance of each model.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "The data are not publicly available because of confidentiality concerns.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "correlation between the actual angle measured by the UG and predicted values, with an R2 = 0.997 and an MAPE of 1.566%.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "The shoulder abduction angle estimation model exhibited high accuracy, with an R2 = 0.997 and an MAPE of 1.539%",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 62,
+      "url": "https://arxiv.org/abs/2603.24733v1",
+      "title": "Gilon et al. — OpenCap Monocular, arXiv v1 abstract (2026)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "[Submitted on 25 Mar 2026]",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "OpenCap Monocular achieved low kinematic error (4.8° mean absolute error for rotational degrees of freedom; 3.4 cm for pelvis translations)",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 63,
+      "url": "https://developers.google.com/ml-kit/images/vision/pose-detection/pose_model_card.pdf",
+      "title": "Google — BlazePose GHUM 3D model card (June 2021)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Average 93.8 10.0 96.6 6.9 98.3 6.3",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "only 2D screen coordinates are employed.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "absolute 2D Euclidean error between the reference and target keypoint normalized by the 2D torso diameter projection is smaller than 20%.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 64,
+      "url": "https://doi.org/10.5281/zenodo.7419967",
+      "title": "OpenCap core — v.1.0.0 release archive (2022)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Published December 9, 2022",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "sources Available in stanfordnmbl/opencap-core Release: v.1.0.0 Indexed in OpenAIRE Communities Details DOI DO",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 65,
+      "url": "https://github.com/microsoft/Azure-Kinect-Sensor-SDK",
+      "title": "Microsoft — Azure Kinect Sensor SDK (not Body Tracking SDK)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "nect device. Topics kinectsdk Resources Readme MIT license Code of conduct Code of conduct Contributing C",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 66,
+      "url": "https://github.com/abediai/repetition-segmentation",
+      "title": "Abedi et al. — repetition-segmentation code repository",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "This repository does not contain the preprocessed datasets, log files and our trained modified-TransRAC models.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 67,
+      "url": "https://arxiv.org/html/2603.24733v1",
+      "title": "Gilon et al. — OpenCap Monocular, arXiv v1 full text (2026)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "To validate our method, we used the publicly available dataset of synchronized video, marker-based motion capture, and force plate recordings from the multi-camera OpenCap study [51]",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "For the OpenCap Monocular analysis, we used the 45° anterolateral camera view from the original multi-camera OpenCap recordings.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "OpenCap Monocular assumes a static smartphone, known camera intrinsic parameters, and known participant height.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "OpenCap Monocular’s rotational accuracy was within 1° of two-camera OpenCap, and translational accuracy within 2 cm (Fig 3).",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "The OpenCap Monocular source code is openly available under a permissible Apache 2.0 License at https://github.com/utahmobl/opencap-monocular.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "the CV+IK pelvis drifted by an average of 56.9 cm, whereas our refined pose remained more stable with an average pelvis translational error after five repetitions of 4.9 cm",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "A 10-second video takes less than two minutes to process using an NVIDIA RTX 4090 GPU.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 68,
+      "url": "https://re.public.polimi.it/handle/11311/1302490",
+      "title": "Ferraris et al. — institutional deposit of IEEE Access posture study (2025)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Twenty-four healthy subjects performed static 40-second postural tasks, from which five categories of angular and linear measures were computed from frontal recordings to compare model' behaviors.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Indeed, the high-complexity model introduced severe distortions and asymmetries, which we demonstrated to originate from the 3D-uplifting process rather than robust 2D tracking.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "All 2D models showed excellent performance in frontal plane analysis, albeit with some limitations for specific angular measurements.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 69,
+      "url": "https://zenodo.org/records/4610859",
+      "title": "Miron et al. — IntelliRehabDS dataset record (2021)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "This dataset contains 3D skeleton joints positions of 15 patients and 14 healthy persons while performing a few simple exercises.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Creative Commons Attribution 4.0 International",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 70,
+      "url": "https://u-pad.unimc.it/handle/11393/301719",
+      "title": "Capecci et al. — KIMORE institutional data-paper record (2019)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Three data inputs including RGB, Depth videos and skeleton joint positions were recorded during five physical exercises, specific for low back pain and accurately selected by physicians.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 71,
+      "url": "https://arxiv.org/pdf/2304.09735v1",
+      "title": "Abedi et al. — versioned PDF, Tables I–II",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Body joints (OpenPose) Density Map – General 1.8143 3.3538 3.5152 7.7465 2.7432 3.8873",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Body joints (OpenPose) Density Map – General 0.4352 0.2485 0.2454 0.2368 0.3618 0.3075",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Body joints (OpenPose) Density Map – General 57 137 99 108 59 91",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Body joints (OpenPose) Density Map – General 0.6143 0.2308 0.1667 0.0845 0.3919 0.3006",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "0.58 0.00 1.0 1.00 0.82 12 0.06 0.92",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "0.72 1.13 0.92 0.80 0.68 39 0.89",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 72,
+      "url": "https://github.com/utahmobl/opencap-monocular/blob/main/LICENSE",
+      "title": "OpenCap Monocular — repository LICENSE",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "PolyForm Noncommercial License 1.0.0",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 73,
+      "url": "https://simtk.org/projects/opencap",
+      "title": "SimTK — OpenCap validation data and download agreements",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "FieldStudy: Apache 2.0 Use Agreement",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "LabValidation_withoutVideos: Apache 2.0 Use Agreement",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "LabValidation_withVideos: Apache 2.0 Use Agreement",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 74,
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID%3A39862716%20AND%20SRC%3AMED&resultType=core&format=xml",
+      "title": "Wang et al. — published knee OA gait validation abstract via Europe PMC (2025)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Lower-limb kinematic data were simultaneously collected from 53 patients with knee OA and 30 healthy individuals using OpenCap and a marker-based motion capture system while walking at a self-selected speed.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "The results demonstrated a grand mean RMSE of 6.1° and an ICC of 0.67 for knee OA patients when walking toward the camera.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "walking toward the camera was associated with significantly lower RMSE and higher ICC values than walking away from the camera.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 75,
+      "url": "https://api.crossref.org/works/10.1109/access.2025.3643126",
+      "title": "Crossref — IEEE Access posture article licensing deposit",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "n\": \"vor\", \"delay-in-days\": 0, \"URL\": \"https://creativecommons.org/licenses/by/4.0/legalcode\" } ]",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 76,
+      "url": "https://raw.githubusercontent.com/opencap-org/opencap-core/e5d29f12e725a2e14e6e4e85617834685f738753/README.md",
+      "title": "OpenCap core — pinned README and local runtime",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "create a conda environment: `conda create -n opencap python=3.9 pip spyder`",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Install OpenSim: `conda install -c opensim-org opensim=4.4=py39np120`",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Minimum GPU requirements: CUDA-enabled GPU with at least 4GB memory.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "results will be written back to the database",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 77,
+      "url": "https://api.github.com/repos/opencap-org/opencap-core/commits/e5d29f12e725a2e14e6e4e85617834685f738753",
+      "title": "OpenCap core — upstream commit metadata",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "\"date\": \"2026-10-06T18:39:00Z\" }, \"committer\":",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 78,
+      "url": "https://raw.githubusercontent.com/opencap-org/opencap-processing/main/LICENSE.md",
+      "title": "OpenCap processing — source LICENSE",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Apache License Version 2.0, January 2004",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 79,
+      "url": "https://www.opencap.ai/terms-conditions",
+      "title": "OpenCap — hosted terms and privacy policy",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Use of the Service by any commercial entity for any purpose, including research, is prohibited.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "All data, including videos, is visible to the OpenCap development team and may be used for algorithm development.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "will obtain the consent of the individual being recorded (\"Participant\") to these terms prior to every data collection.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 80,
+      "url": "https://www.opencap.ai/best-practices",
+      "title": "OpenCap — multiview capture best practices",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Do not move cameras once you've passed the calibration step.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "At least two cameras need to see every body segment at all times during the movement.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 81,
+      "url": "https://raw.githubusercontent.com/utahmobl/opencap-monocular/48e94562e3de7578e7c491c0fe9674821f2da181/installation/INSTALL_SLIM.md",
+      "title": "OpenCap Monocular — pinned slim runtime guide",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Tested on Ubuntu 20.04/22.04, Python 3.9, CUDA 11.8 and 12.x (driver ≥ 520).",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Install PyTorch 2.1.2 (CUDA 11.8 build)",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Install OpenSim 4.4 Install OpenSim via conda",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 82,
+      "url": "https://api.github.com/repos/utahmobl/opencap-monocular/commits/48e94562e3de7578e7c491c0fe9674821f2da181",
+      "title": "OpenCap Monocular — upstream commit metadata",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "\"date\": \"2026-11-12T20:38:46Z\" }, \"committer\":",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 83,
+      "url": "https://simtk.org/frs/?group_id=3776",
+      "title": "SimTK — Monocular project downloads status",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "This project has no downloads.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 84,
+      "url": "https://doi.org/10.3390/s25206474",
+      "title": "de Borba et al. — walking speed and OpenCap gait outcomes (2025)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Fifteen healthy adults performed multiple trials simultaneously, recorded by both systems.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "excellent agreement for spatiotemporal variables (ICC ≥ 0.95) and high consistency for joint waveforms (RMSE < 2°) and CoM displacement (RMSE < 6 mm)",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "1.651 (−4.341, 7.643) 0.482 0.538 5.992",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "The OpenCap version used was from July 2025",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 85,
+      "url": "https://doi.org/10.3390/s25185911",
+      "title": "Yan et al. — modified OpenCap vs force-plate CoP in pediatric CP (2025)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "This study included twenty-two children with CP, aged 3 to 12 years",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Total shake track demonstrated a strong positive correlation (R = 0.81, p < 0.01)",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Shift-x 0.39 0.07 42.83, (−3.72, 89.38) 2.87 (−0.80, 6.54) 0.16 2.44 Shift-z 0.94 <0.01",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Due to ethical and privacy constraints, data are available upon reasonable request from the corresponding author.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 86,
+      "url": "https://doi.org/10.3389/fragi.2026.1960201",
+      "title": "Xu et al. — multiview OpenCap five-times sit-to-stand (2026)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Knee flexion/extension RMSE 1.56 (1.25–1.91) 2.13 (1.76–2.63) 1.84",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "RMSE = 5.42°, ICC(A,1) = 0.970). Ankle agreement was more variable.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "The raw data supporting the conclusions of this article will be made available by the authors, without undue reservation.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 87,
+      "url": "https://doi.org/10.1038/s41598-026-44758-0",
+      "title": "Färber et al. — multiview OpenCap drop jumps (2026)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "only 192 trials were included in kinetic analyses because 48 trials (20%) lacked optimal solutions from OpenCap’s dynamic simulations",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "limits of agreement of 0.6 Nm/kg for the upper limit and − 0.6 Nm/kg for the lower limit",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "the current study are available from the corresponding author on reasonable request.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 88,
+      "url": "https://journals.plos.org/digitalhealth/article?id=10.1371/journal.pdig.0000467",
+      "title": "Stenum et al. — sagittal vs frontal post-stroke and Parkinson’s gait (2024)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "3.3°, 4.0°, and 6.3° at the hip, knee, and ankle, respectively",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Step length asymmetry showed average differences and errors of −0.002 and 0.050 between motion capture and sagittal videos and average differences and errors of −0.042 and 0.106",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "interval (−0.04 to 0.04 s) for sagittal videos than frontal videos (−0.09 to 0.10 s)",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "used a local computer with a GPU (NVIDIA GeForce RTX 3080)",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 89,
+      "url": "https://raw.githubusercontent.com/janstenum/GaitAnalysis-PoseEstimation/master/LICENSE",
+      "title": "Stenum gait scripts — master branch GPL license",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "GNU GENERAL PUBLIC LICENSE Version 3, 29 June 2007",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 90,
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9002957",
+      "title": "Pagnon et al. — Pose2Sim Part 2 comparative kinematics (2022)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "filmed from 8 virtual cameras",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "mean errors were 3.0°, 4.1°, and 4.0°, in walking, running, and cycling, respectively; and range of motion errors were 2.7°, 2.3°, and 4.3°",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "for the ankle in cycling, which was partially occluded (CMC = 0.75)",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Written informed consent was obtained from the participant to publish this paper.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 91,
+      "url": "https://github.com/perfanalytics/pose2sim/releases/tag/v0.10.50",
+      "title": "Pose2Sim — v0.10.50 release",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "25 Nov 15:36 · 9 commits to main since this release v0.10.50",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 92,
+      "url": "https://raw.githubusercontent.com/perfanalytics/pose2sim/v0.10.50/README.md",
+      "title": "Pose2Sim v0.10.50 — runtime, calibration, model caveats and license",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "This model is retricted to non-commercial use only, due to one of its training datasets.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Inference backend: `'auto'`, `'openvino'`, `'onnxruntime'`, or `'opencv'`.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Full 3D kinematics (complete OpenSim skeletal analysis with joint angles)",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 93,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/41046587",
+      "title": "Horsak et al. — CameraHMR + OpenSim gait study, published abstract (2025)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "The validity dataset included 19 healthy participants instructed to walk with four gait patterns (physiological, crouch, circumduction, equinus)",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "reliability (RMSD: 3.0 ± 1.0 degrees) and reasonable kinematic accuracy (RMSD: 5.5 ± 1.1 degrees)",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 94,
+      "url": "https://raw.githubusercontent.com/pixelite1201/CameraHMR/master/ReadMe.md",
+      "title": "CameraHMR — official 3DV 2025 repository and setup",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "CameraHMR: Aligning People with Perspective (3DV 2025)",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "conda create -n camerahmr python=3.10 conda activate camerahmr pip install torch==2.0.0",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 95,
+      "url": "https://camerahmr.is.tue.mpg.de/license.html",
+      "title": "Max Planck — CameraHMR code, model and data terms",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "including SMPL parameters, model checkpoints, and scripts",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "The Data & Software and the license herein granted shall not be copied, shared, distributed",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Copyright License for non-commercial scientific research purposes",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 96,
+      "url": "https://arxiv.org/html/2610.05552v2",
+      "title": "Natraj et al. — SCI gait, versioned preprint (2026)",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "CameraHMR achieved the highest coverage (41,457 valid frames), with the second-lowest overall PA-MPJPE (83.0 ± \\pm 24.6 mm)",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "corrected via dynamic time warping (DTW) alignment",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 97,
+      "url": "https://physionet.org/content/scai-sci-gait/1.0.0",
+      "title": "PhysioNet — SCAI SCI gait dataset release and access",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "The release holds 240 participants.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "239 also have an SMPL sequence.",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Access Policy Only credentialed users who sign the DUA can access the files.",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 98,
+      "url": "https://raw.githubusercontent.com/SCAI-Lab/SCAI-SCI-Gait-Dataset/main/LICENSE.txt",
+      "title": "SCAI — SCI gait Dataset & Software license",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "Redistribute the Dataset & Software, in whole or in part, to any third party",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Use the Dataset & Software for any commercial purpose",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 99,
+      "url": "https://www.microsoft.com/en-us/download/details.aspx?id=44561",
+      "title": "Microsoft — Kinect for Windows SDK 2.0 system requirements",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "USB 3.0 controller dedicated to the Kinect for Windows v2 sensor",
+          "added": "2026-12-05"
+        },
+        {
+          "text": "Windows 8, Windows 8.1, and Windows Embedded Standard 8",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 100,
+      "url": "https://raw.githubusercontent.com/perfanalytics/pose2sim/v0.10.50/LICENSE",
+      "title": "Pose2Sim v0.10.50 — BSD 3-Clause source LICENSE",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "BSD 3-Clause License",
+          "added": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 101,
+      "url": "https://raw.githubusercontent.com/perfanalytics/pose2sim/v0.10.50/pyproject.toml",
+      "title": "Pose2Sim v0.10.50 — Python and dependency manifest",
+      "accessed": "2026-12-05",
+      "quotes": [
+        {
+          "text": "requires-python = \">=3.11\"",
           "added": "2026-12-05"
         }
       ]
