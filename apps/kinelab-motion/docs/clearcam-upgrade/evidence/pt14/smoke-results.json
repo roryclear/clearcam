@@ -1,0 +1,38 @@
+{
+  "browser": "Chrome/158.0.8127.108",
+  "size": [
+    1280,
+    720
+  ],
+  "preferred3D": [
+    "LEFT KNEE FLEX · 90° · Model-estimated 3D",
+    "RIGHT KNEE FLEX · 0° · Projected 2D"
+  ],
+  "projected": [
+    "LEFT KNEE FLEX · 45° · Projected 2D",
+    "RIGHT KNEE FLEX · 0° · Projected 2D"
+  ],
+  "automatic": [
+    "LEFT KNEE FLEX · 72° · Yaw-adjusted 2D + estimated 3D blend",
+    "RIGHT KNEE FLEX · 0° · Yaw-adjusted 2D"
+  ],
+  "mirrored": [
+    "LEFT KNEE FLEX · 45° · Projected 2D",
+    "RIGHT KNEE FLEX · 0° · Projected 2D"
+  ],
+  "replayClinical": [
+    "LEFT KNEE FLEX · 45° · Source not recorded",
+    "RIGHT KNEE FLEX · 0° · Source not recorded"
+  ],
+  "replayInterior": [
+    "LEFT KNEE · 135° · Source not recorded",
+    "RIGHT KNEE · 180° · Source not recorded"
+  ],
+  "recordedFrames": 16,
+  "viewports": {
+    "375": true,
+    "768": true,
+    "1440": true
+  },
+  "consoleErrors": []
+}

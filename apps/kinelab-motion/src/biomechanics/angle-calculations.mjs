@@ -31,7 +31,8 @@ export function reliable(point, minVisibility = 0.55) {
 
 /**
  * The internal angle at joint B formed by rays BA and BC, in image-plane degrees.
- * Uses canvas pixel width/height to avoid aspect-ratio skew.
+ * Scale normalized coordinates by the intrinsic source width/height, not the
+ * preview canvas or CSS size. Left/right are anatomical landmark identities.
  * Returns null if points are occluded, degenerate, or invalid.
  */
 export function angleAt(a, b, c, width, height, minVisibility = 0.55) {
@@ -63,13 +64,15 @@ export function angleUncertainty(a, b, c) {
   return Math.max(0, Math.min(1, 1 - avg));
 }
 
-/**
- * Calculates joint angles for all 8 standard definitions.
- */
+/** Legacy Auto heuristic; 1 means the projected image width is unchanged. */
+export function sagittalProjectionCosine(view) {
+  return view?.sagittal2DWeight > 0 && Number.isFinite(view.yawDeg)
+    ? Math.cos(Math.min(55, Math.abs(view.yawDeg)) * Math.PI / 180) : 1;
+}
+
+/** Calculates joint angles for all eight definitions in the image plane. */
 export function getJointAngles(landmarks, width, height, threshold = 0.55, view = null) {
-  // Oblique views shorten horizontal displacement in the sagittal plane by cos(yaw).
-  const sagittalWidth = view?.sagittal2DWeight > 0 && Number.isFinite(view.yawDeg)
-    ? width / Math.cos(Math.min(55, Math.abs(view.yawDeg)) * Math.PI / 180) : width;
+  const sagittalWidth = Number.isFinite(width) ? width / sagittalProjectionCosine(view) : width;
   return Object.fromEntries(
     ANGLE_DEFINITIONS.map(def => [
       def.key,
@@ -80,35 +83,34 @@ export function getJointAngles(landmarks, width, height, threshold = 0.55, view 
 }
 
 /**
- * Checks whether a 3D metric world landmark has valid spatial coordinates and satisfies visibility threshold.
+ * Checks for finite XYZ on a model-estimated world landmark and sufficient confidence.
  */
 export function reliable3D(point, minVisibility = 0.55) {
   return Boolean(
     point &&
     Number.isFinite(point.x) &&
     Number.isFinite(point.y) &&
-    Number.isFinite(point.z ?? 0) &&
+    Number.isFinite(point.z) &&
     (point.visibility === undefined || point.visibility >= minVisibility) &&
     (point.presence === undefined || point.presence >= minVisibility)
   );
 }
 
 /**
- * Calculates the perspective-invariant 3D spatial joint angle at joint B
- * formed by rays BA and BC using real-world metric coordinates (in meters).
- * Eliminates 2D camera foreshortening and oblique perspective distortions.
- * Returns null if points are occluded, degenerate, or zero-length.
+ * Unsigned interior angle between BA and BC in model-estimated 3D coordinates.
+ * The geometry does not use image pixels, but monocular depth is inferred,
+ * not a calibrated measurement. Missing depth is not a zero-depth landmark.
  */
 export function angle3DAt(a, b, c, minVisibility = 0.55) {
   if (![a, b, c].every(point => reliable3D(point, minVisibility))) return null;
 
   const ux = a.x - b.x;
   const uy = a.y - b.y;
-  const uz = (a.z ?? 0) - (b.z ?? 0);
+  const uz = a.z - b.z;
 
   const vx = c.x - b.x;
   const vy = c.y - b.y;
-  const vz = (c.z ?? 0) - (b.z ?? 0);
+  const vz = c.z - b.z;
 
   const magU = Math.hypot(ux, uy, uz);
   const magV = Math.hypot(vx, vy, vz);
@@ -121,7 +123,7 @@ export function angle3DAt(a, b, c, minVisibility = 0.55) {
 }
 
 /**
- * Calculates joint angles for all 8 standard definitions using 3D metric worldLandmarks.
+ * Calculates joint angles for all eight definitions using model-estimated XYZ.
  */
 export function getJointAngles3D(worldLandmarks, threshold = 0.55) {
   return Object.fromEntries(

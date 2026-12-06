@@ -58,7 +58,7 @@ export class KinematicBoneFilter {
     return (
       Number.isFinite(pt.x) &&
       Number.isFinite(pt.y) &&
-      Number.isFinite(pt.z ?? 0) &&
+      Number.isFinite(pt.z) &&
       vis >= this.minVisibility &&
       pres >= this.minVisibility
     );

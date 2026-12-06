@@ -87,7 +87,7 @@
               <span id="render-fps">--</span> RENDER <span class="hud-sep">·</span>
               <span id="dropped-frames">0</span> DROPPED
             </div>
-            <div class="hud hud-bottom-left">33 BODY LANDMARKS <span class="hud-sep">·</span> 1€ SMOOTHED <span class="hud-sep">·</span> <span id="hud-angle-mode">AUTO VIEW</span></div>
+            <div class="hud hud-bottom-left">33 BODY LANDMARKS <span class="hud-sep">·</span> 1€ SMOOTHED <span class="hud-sep">·</span> <span id="hud-angle-mode">AUTO SOURCES</span></div>
 
             <div class="frame-corner top-left" aria-hidden="true"></div>
             <div class="frame-corner top-right" aria-hidden="true"></div>
@@ -152,7 +152,7 @@
               <h2 id="telemetry-title">Joint angles<span class="heading-accent">.</span></h2>
             </div>
             <div class="telemetry-controls-group">
-              <button type="button" id="angle-dim-toggle" class="angle-dim-toggle" title="Cycle angle source: Auto (view-aware) / 3D world / 2D screen">
+              <button type="button" id="angle-dim-toggle" class="angle-dim-toggle" title="Cycle live angle sources: Auto / Prefer estimated 3D / Projected 2D" aria-describedby="telemetry-note">
                 <span class="dim-badge active" id="dim-auto">AUTO</span>
                 <span class="dim-sep">/</span>
                 <span class="dim-badge" id="dim-3d">3D</span>
@@ -162,9 +162,10 @@
               <span class="angle-unit">DEG</span>
             </div>
           </div>
-          <p class="panel-note" id="telemetry-note">Auto: knee/hip angles from the precise 2D image in side views, from 3D world coordinates when you turn oblique.</p>
+          <p class="panel-note" id="telemetry-note">Auto selects or blends image-based 2D and model-estimated 3D angles.</p>
+          <p class="panel-note" id="angle-convention-note">Flexion display: 0° at straight for knee and elbow.</p>
 
-          <div class="angles" id="angle-list" aria-label="Joint angles"></div>
+          <div class="angles" id="angle-list" aria-label="Joint angles" aria-describedby="angle-convention-note"></div>
 
           <div class="segment-metrics" id="segment-metrics" aria-label="Segment Biomechanics">
             <div class="segment-row">
@@ -301,7 +302,7 @@
 
           <div class="analytics-chart-panel">
             <div class="chart-header">
-              <span class="chart-title">JOINT ANGLE OVER TIME</span>
+              <span class="chart-title">INTERIOR JOINT ANGLE OVER TIME</span>
               <label class="chart-joint-select">
                 <span>JOINT:</span>
                 <select id="chart-joint">
@@ -319,6 +320,7 @@
             <canvas id="analytics-chart" width="900" height="180" class="analytics-chart-canvas"></canvas>
           </div>
 
+          <p class="helper-hint">Replay badges and peak depth use the display convention. Charts and exported joint angles use interior degrees (180° at straight for knee and elbow). Coordinate sources are not recorded.</p>
           <p class="helper-hint" id="session-copy-scope">Exports download telemetry, not video. Deleting sessions and videos in this browser does not remove downloaded copies.</p>
           <div class="analytics-actions">
             <div class="action-group">
@@ -384,7 +386,7 @@
               <label class="setting-row">
                 <div class="setting-info">
                   <span class="setting-name">Mirroring</span>
-                  <span class="setting-desc">Flip horizontal preview</span>
+                  <span class="setting-desc">Flip the horizontal preview only; joint labels keep anatomical left and right</span>
                 </div>
                 <select id="cfg-camera-mirror">
                   <option value="auto">Auto (Front only)</option>
@@ -456,13 +458,13 @@
 
               <label class="setting-row">
                 <div class="setting-info">
-                  <span class="setting-name">Angle Calculation Coordinate Space</span>
-                  <span class="setting-desc">3D metric vectors (perspective invariant) vs 2D camera plane</span>
+                  <span class="setting-name">Live Joint Angle Source</span>
+                  <span class="setting-desc">2D uses source-image pixels. 3D uses inferred depth with a 2D fallback; neither mode is calibrated.</span>
                 </div>
                 <select id="cfg-track-angledim">
-                  <option value="auto">Auto · view-aware (Recommended)</option>
-                  <option value="3d">3D Metric Space</option>
-                  <option value="2d">2D Camera Screen Projection</option>
+                  <option value="auto">Auto · view-aware blend</option>
+                  <option value="3d">Prefer model-estimated 3D</option>
+                  <option value="2d">Projected 2D · source image</option>
                 </select>
               </label>
 
@@ -536,11 +538,11 @@
               <label class="setting-row">
                 <div class="setting-info">
                   <span class="setting-name">Angle Convention</span>
-                  <span class="setting-desc">Clinical: knee, hip and elbow as flexion (0° = straight), hip measured trunk–thigh. Interior: the raw 3-point angle (180° = straight). Exports always use interior angles</span>
+                  <span class="setting-desc">Flexion display: 180° minus the interior angle for knee, elbow and trunk–thigh. Shoulder stays arm-to-trunk. Exports keep interior angles.</span>
                 </div>
                 <select id="cfg-overlay-convention">
-                  <option value="clinical">Clinical flexion (0° = straight)</option>
-                  <option value="interior">Interior angle (180° = straight)</option>
+                  <option value="clinical">Flexion display (knee/elbow straight = 0°)</option>
+                  <option value="interior">Interior angle (knee/elbow straight = 180°)</option>
                 </select>
               </label>
 

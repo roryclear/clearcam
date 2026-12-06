@@ -4,9 +4,9 @@
  * Internally every angle is the interior 3-point angle (knee/elbow 180° = straight,
  * hip = trunk–thigh, shoulder = elbow–shoulder–hip, 0° = arm at the side). Clinical
  * goniometry reports flexion from the straight position, so in 'clinical' mode knee,
- * hip and elbow are shown as 180° − interior. Hip is trunk-referenced (ISB/goniometry
- * reference the pelvis, which MediaPipe hip points cannot see), so it is labelled
- * "trunk–thigh". Exports keep interior angles.
+ * hip and elbow are shown as 180° − interior. The hip proxy is trunk–thigh, not
+ * pelvis-referenced hip flexion. These are unsigned reference conventions, not
+ * signed hyperextension or clinical measurements. Exports keep interior angles.
  */
 
 /** Joints whose clinical value is flexion = 180° − interior angle. */
@@ -42,6 +42,14 @@ export function displayAngle(key, interiorDeg, convention = current) {
 export function formatAngle(key, interiorDeg, convention = current) {
   const v = displayAngle(key, interiorDeg, convention);
   return v === null ? '—' : `${Math.round(v)}°`;
+}
+
+/** Describe the selected measurement, not the user's source preference. */
+export function angleSpaceLabel(source, yawAdjusted = false) {
+  if (source === '3d') return 'Model-estimated 3D';
+  if (source === '2d') return yawAdjusted ? 'Yaw-adjusted 2D' : 'Projected 2D';
+  if (source === 'blend') return `${yawAdjusted ? 'Yaw-adjusted 2D' : '2D'} + estimated 3D blend`;
+  return '';
 }
 
 /** Row label for an angle definition, e.g. 'LEFT KNEE FLEX' / 'LEFT HIP FLEX (TRUNK–THIGH)'. */

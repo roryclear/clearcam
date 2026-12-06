@@ -59,7 +59,7 @@ export class WorldPoseFilter {
     if (!this.config) return worldLandmarks;
 
     return worldLandmarks.map((p, i) => {
-      if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) {
+      if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z)) {
         this.filters.delete(i);
         return p;
       }
@@ -81,7 +81,7 @@ export class WorldPoseFilter {
         ...p,
         x: f.x.filter(p.x, timestampMs),
         y: f.y.filter(p.y, timestampMs),
-        z: f.z.filter(p.z ?? 0, timestampMs),
+        z: f.z.filter(p.z, timestampMs),
       };
     });
   }

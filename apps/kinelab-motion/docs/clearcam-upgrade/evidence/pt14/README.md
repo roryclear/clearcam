@@ -1,0 +1,26 @@
+# PT 14 — Joint angle coordinates and conventions
+
+## Coordinate contract
+
+- **Projected 2D (`projected_2d`, persisted setting `2d`):** scale normalized source landmarks by the intrinsic `videoWidth` and `videoHeight`. Measure the unsigned interior angle between BA and BC at B. There is no yaw stretch, inferred depth, roll correction, blend, or 3D fallback in this mode. Preview sizing, cropping, CSS mirroring and predictive overlays do not enter the measurement. Landmark indices preserve the subject’s anatomical left and right, regardless of screen side.
+- **Prefer model-estimated 3D (`3d`):** compute the same angle on finite model XYZ, falling back per joint to projected 2D. Missing or invalid Z is not Z=0; the world filters do not fill it, and torso yaw cannot be initialized from a torso without depth. Auto retains its legacy selection/blend and optional yaw stretch for knees and trunk–thigh. Live numeric rows name their *actual* source: projected 2D, yaw-adjusted 2D, model-estimated 3D, or a blend. Missing values are displayed as an em dash, not 0°.
+- **Storage and exports:** no settings, recording, chart, JSON, or CSV value migration. Joint values are unsigned interior degrees. Knee and elbow use 180° at straight; the flexion display uses `180° − interior` (0° at straight) for knee, elbow and the trunk–thigh proxy. That proxy is shoulder–hip–knee, not pelvis-referenced hip flexion. Shoulder remains elbow–shoulder–hip (0° when the arm is alongside the trunk). Replay badges and peak depth follow the selected display convention; charts/exports keep interior angles. Since source is not serialized, replay reads **Source not recorded**, never the currently selected live mode.
+
+## Verification
+
+| Command/check | Observed result |
+|---|---|
+| `node --test --test-name-pattern='world pipeline cannot' apps/kinelab-motion/tests/frame-angles.test.mjs` (initial PT 14 attempt) | RED exit 1: right knee with absent depth incorrectly read 180° instead of the 90° projected fallback. GREEN exit 0 after the world filters and geometry rejected absent/invalid Z. |
+| `node --test --test-name-pattern='torso with missing depth' apps/kinelab-motion/tests/frame-angles.test.mjs` | RED exit 1: 90° yaw fabricated from absent depth; GREEN in the targeted command below (no estimate). |
+| `node --test apps/kinelab-motion/tests/angle-calculations-3d.test.mjs apps/kinelab-motion/tests/frame-angles.test.mjs apps/kinelab-motion/tests/biomechanics.test.mjs` | Exit 0, 35 passed. The 800×480 and 800×800 fixtures produced 135° left / 180° right, with and without X reflection. Degenerate projected knees stayed unavailable even with valid 3D. The export fixture checked both sides, flexion/shoulder polarity, exact CSV columns, blank/null missing values, and preserved numeric zeros. |
+| `node apps/kinelab-motion/bench/accuracy-bench.mjs --json` | Exit 0; [synthetic landmark benchmark](accuracy-bench.json), 10 pipelines × 5 views, all six metrics finite in each cell. For example, the projected best-leg pipeline’s modeled knee RMSE was 3.18° at 0° yaw and 45.33° at 90° yaw; summed absolute rep count error at 90° was 30 over five seeded traces. This illustrates the benchmark’s projection limits, not human measurement accuracy. |
+| `node --test apps/kinelab-motion/tests/*.test.mjs` | Exit 0, 269 passed; zero failed, cancelled or skipped. Existing regressions deliberately log quota and video-playback failures; the tests passed. |
+| `node apps/kinelab-motion/docs/clearcam-upgrade/evidence/pt14/smoke.mjs` | RED exit 1: a 90° knee in 3D-preferred mode had no actual-source label. GREEN exit 0 in Chrome 158 with fake camera and synthetic SDK landmarks. At 1280×720, projected knee flexion read 45° left / 0° right with either mirror setting. Auto labeled the blended left and yaw-adjusted right. Recording kept 135° / 180° in live and raw payloads; replay showed 45° / 0° or 135° / 180° depending on display convention and did not invent provenance. Replay rows fit at 375, 768 and 1440 CSS px; no runtime console errors. See [browser output](smoke-results.json). |
+
+To rerun the browser check, serve the app with `python -u apps/kinelab-motion/serve.py 4173` and start disposable Chrome on loopback port 4742 with `--headless --remote-debugging-address=127.0.0.1 --remote-debugging-port=4742 --user-data-dir=<unused-scratch-profile> --use-fake-device-for-media-stream --use-fake-ui-for-media-stream`. Run the smoke command above from the repository root. It uses an isolated tab and stores only synthetic telemetry in the disposable profile. No camera video is recorded.
+
+The app served HTTP 200. After both processes were stopped, loopback probes on 4173 and 4742 returned curl exit 7. Chrome emitted Windows extension registry messages at startup; these were not app-page console errors.
+
+## Limits and next card
+
+Synthetic geometry and browser wiring only: no physical camera, real-model accuracy, clinical validation, calibration, signed hyperextension, or human reference comparison. The sidebar carries per-joint provenance; preview arcs are image guides. No classroom feature was enabled. Keep uncertainty, stale tracking/recovery and rep gating for PT 15; this card does not reset previous yaw estimates on every invalid frame or add provenance to stored sessions.

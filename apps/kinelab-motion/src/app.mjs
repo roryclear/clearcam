@@ -7,8 +7,6 @@
 import { subjectBounds, followTransform } from './tracking/auto-frame.mjs';
 import { ANGLE_DEFINITIONS, SKELETON_CONNECTIONS } from './pose-math.mjs';
 import {
-  getJointAngles,
-  getJointAngles3D,
   trackingStatus,
   calculateTrunkAngle,
   calculateTrunkAngle3D,
@@ -18,7 +16,7 @@ import {
   selectBilateralAngle,
   bilateralSide,
 } from './biomechanics/angle-calculations.mjs';
-import { ViewOrientationEstimator, blendAnglesByView } from './biomechanics/view-orientation.mjs';
+import { ViewOrientationEstimator, SAGITTAL_ANGLE_KEYS } from './biomechanics/view-orientation.mjs';
 import { computeFrameAngles } from './biomechanics/frame-angles.mjs';
 import { WorldPoseFilter } from './filters/world-pose-filter.mjs';
 import { defaultFramingAssistant } from './tracking/framing-assistant.mjs';
@@ -30,7 +28,7 @@ import { PerformanceMonitor } from './tracking/performance-monitor.mjs';
 import { supportsVideoFrameCallback, selectFrameTime, missedFrames, FrameSampler } from './tracking/frame-clock.mjs';
 import { isLikelyMobile, resolveModelChoice, modelPreferenceAfterFallback } from './tracking/device-profile.mjs';
 import { DeviceLevel, correctImageRoll, correctWorldRoll } from './tracking/device-level.mjs';
-import { setAngleConvention, getAngleConvention, formatAngle, angleLabel } from './biomechanics/angle-convention.mjs';
+import { setAngleConvention, getAngleConvention, formatAngle, angleLabel, angleSpaceLabel } from './biomechanics/angle-convention.mjs';
 import { angleReliability } from './biomechanics/angle-reliability.mjs';
 import { AdaptiveController } from './tracking/adaptive-controller.mjs';
 import { MediaPipeRunner } from './tracking/mediapipe-runner.mjs';
@@ -92,6 +90,7 @@ const nodes = {
   dim3d: el('dim-3d'),
   dim2d: el('dim-2d'),
   telemetryNote: el('telemetry-note'),
+  angleConventionNote: el('angle-convention-note'),
   angleList: el('angle-list'),
   insightTitle: el('insight-title'),
   exerciseBadge: el('exercise-badge'),
@@ -269,7 +268,6 @@ function updateAutoFrame(bounds, now, video) {
 
 // UI Angle Row Cache
 const angleRows = new Map();
-const angleRowLabels = new Map();
 for (const def of ANGLE_DEFINITIONS) {
   const row = document.createElement('div');
   row.className = 'angle-row';
@@ -279,10 +277,14 @@ for (const def of ANGLE_DEFINITIONS) {
   const value = document.createElement('span');
   value.className = 'angle-value unavailable';
   value.textContent = '—';
-  row.append(label, value);
+  const reading = document.createElement('span');
+  reading.className = 'angle-reading';
+  const space = document.createElement('span');
+  space.className = 'angle-space';
+  reading.append(value, space);
+  row.append(label, reading);
   nodes.angleList.append(row);
-  angleRows.set(def.key, value);
-  angleRowLabels.set(def.key, label);
+  angleRows.set(def.key, { row, label, value, space });
 }
 
 /**
@@ -293,7 +295,11 @@ for (const def of ANGLE_DEFINITIONS) {
  */
 function applyAngleConvention(convention) {
   setAngleConvention(convention);
-  for (const def of ANGLE_DEFINITIONS) angleRowLabels.get(def.key).textContent = angleLabel(def);
+  for (const def of ANGLE_DEFINITIONS) angleRows.get(def.key).label.textContent = angleLabel(def);
+  nodes.angleConventionNote.textContent = (getAngleConvention() === 'interior'
+    ? 'Interior angles: 180° at straight for knee and elbow.'
+    : 'Flexion display: 0° at straight for knee and elbow.') +
+    ' Hip uses trunk–thigh; shoulder uses arm-to-trunk (0° with arm at side). Preview numbers use this convention; arcs are image guides.';
   const peak = appState.resultsPeak;
   if (peak && nodes.resPeakAngle) nodes.resPeakAngle.textContent = peak.deg !== null ? formatAngle(peak.joint, peak.deg) : '—';
   if (player.session && !player.isPlaying) player.notify();
@@ -310,6 +316,7 @@ function renderReplayTelemetry(frame) {
   renderTelemetry(frame.angles, null, null, true, 640, 480, {
     reliabilityLandmarks: recordedLandmarks(frame.landmarks),
     view: null,
+    replay: true,
   });
   renderSymmetry(frame.angles);
 }
@@ -348,26 +355,20 @@ function updateTrackingHUD(status, framing = null) {
 
 const ANGLE_MODES = ['auto', '3d', '2d'];
 
-function updateAngleDimUI(dimension = 'auto', view = null) {
+function updateAngleDimUI(dimension = 'auto') {
   const mode = ANGLE_MODES.includes(dimension) ? dimension : 'auto';
   if (nodes.hudAngleMode) {
-    nodes.hudAngleMode.textContent = mode === 'auto' ? 'AUTO VIEW' : mode === '3d' ? '3D METRIC' : '2D ANGLES';
+    nodes.hudAngleMode.textContent = mode === 'auto' ? 'AUTO SOURCES' : mode === '3d' ? 'EST. 3D PREFERRED' : 'PROJECTED 2D';
   }
   nodes.dimAuto?.classList.toggle('active', mode === 'auto');
   nodes.dim3d?.classList.toggle('active', mode === '3d');
   nodes.dim2d?.classList.toggle('active', mode === '2d');
   if (nodes.telemetryNote) {
-    if (mode === 'auto') {
-      const yaw = view?.yawDeg;
-      const source = !Number.isFinite(yaw) ? '' : view.sagittal2DWeight >= 0.5
-        ? ` · body ~${Math.round(yaw)}° from side-on → knee/hip from precise 2D image`
-        : ` · body ~${Math.round(yaw)}° from side-on → knee/hip from 3D world`;
-      nodes.telemetryNote.textContent = `Auto: 2D image angles in side views, 3D world angles when turned oblique${source}.`;
-    } else {
-      nodes.telemetryNote.textContent = mode === '3d'
-        ? '3D world angles from pelvis-centred coordinates. No foreshortening, but monocular depth is noisy.'
-        : 'Projected 2D angles on the camera plane. Most precise side-on; foreshortened when oblique.';
-    }
+    nodes.telemetryNote.textContent = mode === 'auto'
+      ? 'Auto can select projected 2D, adjust it for estimated yaw, use model-estimated 3D, or blend the estimates. See each joint’s source.'
+      : mode === '3d'
+        ? 'Model-estimated 3D uses inferred depth, not calibrated measurements. A joint falls back to projected 2D when 3D is unavailable.'
+        : 'Projected 2D uses source-image pixels, without depth or yaw correction. Preview mirroring does not swap anatomical left and right.';
   }
   if (nodes.cfgTrackAngleDim) {
     nodes.cfgTrackAngleDim.value = mode;
@@ -377,16 +378,23 @@ function updateAngleDimUI(dimension = 'auto', view = null) {
 function renderTelemetry(angles, smoothedLandmarks = null, worldLandmarks = null, use3DSegments = true, width = 640, height = 480, {
   reliabilityLandmarks = smoothedLandmarks,
   view = appState.lastView,
+  sources = null,
+  yawAdjusted2D = false,
+  replay = false,
 } = {}) {
   const reliability = angleReliability(angles, reliabilityLandmarks, view);
   for (const def of ANGLE_DEFINITIONS) {
-    const valueEl = angleRows.get(def.key);
+    const { row, value, space } = angleRows.get(def.key);
     const measured = angles?.[def.key];
-    valueEl.textContent = formatAngle(def.key, measured);
-    valueEl.classList.toggle('unavailable', !Number.isFinite(measured));
+    const available = Number.isFinite(measured);
+    value.textContent = formatAngle(def.key, measured);
+    value.classList.toggle('unavailable', !available);
+    const sourceLabel = !available ? '' : replay ? 'Source not recorded'
+      : angleSpaceLabel(sources?.[def.key], yawAdjusted2D && SAGITTAL_ANGLE_KEYS.includes(def.key));
+    if (space.textContent !== sourceLabel) space.textContent = sourceLabel;
     const rel = reliability[def.key];
-    valueEl.parentElement.classList.toggle('is-uncertain', Boolean(rel?.low));
-    valueEl.parentElement.title = rel?.reason ?? '';
+    row.classList.toggle('is-uncertain', Boolean(rel?.low));
+    row.title = rel?.reason ?? '';
   }
 
   // Segment angles (Trunk & Shank) and Squat Alignment Evaluation. Phone roll adds 1:1 to
@@ -748,11 +756,9 @@ function processFrame(video, callNow, metadata) {
     });
     appState.lastFraming = framing;
 
-    // Angles: 'auto' blends precise 2D image angles (side views) with 3D world angles
-    // (oblique views) per joint; '3d' and '2d' force one source. Selection (and the
-    // per-joint source behind each angle) lives in biomechanics/frame-angles.mjs.
+    // Select on intrinsic source coordinates. Preview transforms are render-only.
     const mode = cfg.tracking.angleDimension;
-    const { angles } = computeFrameAngles({
+    const { angles, sources, yawAdjusted2D } = computeFrameAngles({
       landmarks: smoothedLandmarks,
       worldLandmarks: constrainedWorldLandmarks,
       width: video.videoWidth,
@@ -760,7 +766,7 @@ function processFrame(video, callNow, metadata) {
       threshold: cfg.tracking.confidenceThreshold,
       mode,
       view,
-      includeSources: false, // hot path: live frames don't consume the source map
+      includeSources: appState.uiDue,
     });
     const use3DSegments = mode === '3d' || (mode === 'auto' && view.sagittal2DWeight < 0.5);
 
@@ -770,10 +776,10 @@ function processFrame(video, callNow, metadata) {
 
     appState.lastAngles = angles;
     if (appState.uiDue) {
-      renderTelemetry(angles, smoothedLandmarks, constrainedWorldLandmarks, use3DSegments, video.videoWidth, video.videoHeight);
+      renderTelemetry(angles, smoothedLandmarks, constrainedWorldLandmarks, use3DSegments, video.videoWidth, video.videoHeight,
+        { sources, yawAdjusted2D });
       renderSymmetry(angles);
       updateTrackingHUD(quality, framing);
-      if (mode === 'auto') updateAngleDimUI('auto', view);
     }
     handleExerciseFrame(smoothedLandmarks, angles, video.videoWidth, video.videoHeight, now, quality);
 
@@ -842,9 +848,12 @@ function setLiveUI(isLive) {
 }
 
 function clearMetricsUI() {
-  for (const value of angleRows.values()) {
+  for (const { row, value, space } of angleRows.values()) {
     value.textContent = '—';
     value.classList.add('unavailable');
+    space.textContent = '';
+    row.classList.remove('is-uncertain');
+    row.title = '';
   }
   nodes.inferenceFps.textContent = '--';
   nodes.latencyDisplay.textContent = '--ms';
@@ -1031,16 +1040,18 @@ function analysisFrames(session) {
  */
 function rawJointAngles(rawResult, video, cfg, view, now) {
   if (!rawResult?.landmarks) return null;
-  const thr = cfg.tracking.confidenceThreshold;
   const mode = cfg.tracking.angleDimension;
-  const a2 = getJointAngles(rawResult.landmarks, video.videoWidth, video.videoHeight, thr,
-    mode === 'auto' && rawResult.worldLandmarks ? view : null);
-  if (mode === '2d' || !rawResult.worldLandmarks) return a2;
-  const a3 = getJointAngles3D(rawKinematicFilter.filter(rawResult.worldLandmarks, now), thr);
-  if (mode === 'auto') return blendAnglesByView(a2, a3, view);
-  const out = { ...a2 };
-  for (const [k, v] of Object.entries(a3)) if (Number.isFinite(v)) out[k] = v;
-  return out;
+  return computeFrameAngles({
+    landmarks: rawResult.landmarks,
+    worldLandmarks: mode !== '2d' && rawResult.worldLandmarks
+      ? rawKinematicFilter.filter(rawResult.worldLandmarks, now) : null,
+    width: video.videoWidth,
+    height: video.videoHeight,
+    threshold: cfg.tracking.confidenceThreshold,
+    mode,
+    view,
+    includeSources: false,
+  }).angles;
 }
 
 function startRecording() {
@@ -1709,7 +1720,7 @@ function applySettingsToUI() {
   nodes.showAngles.checked = cfg.overlays.showDegreeLabels;
   nodes.showArcs.checked = cfg.overlays.showAngleArcs;
   if (!appState.active && !appState.starting) nodes.modelChoice.value = cfg.tracking.model;
-  updateAngleDimUI(cfg.tracking.angleDimension, appState.lastView);
+  updateAngleDimUI(cfg.tracking.angleDimension);
   filter.setVisibilityThreshold(cfg.tracking.confidenceThreshold);
   if (filter.presetName !== cfg.tracking.smoothing) filter.setPreset(cfg.tracking.smoothing);
   if (worldFilter.presetName !== cfg.tracking.smoothing) worldFilter.setPreset(cfg.tracking.smoothing);
@@ -1786,7 +1797,7 @@ function bindSettingsInputs() {
       const cur = settings.get().tracking.angleDimension || 'auto';
       const next = ANGLE_MODES[(ANGLE_MODES.indexOf(cur) + 1) % ANGLE_MODES.length];
       settings.update({ tracking: { angleDimension: next } });
-      updateAngleDimUI(next, appState.lastView);
+      updateAngleDimUI(next);
     });
   }
 }

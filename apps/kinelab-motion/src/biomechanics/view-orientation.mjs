@@ -1,6 +1,5 @@
 /**
- * Estimates how the body is turned relative to the camera, so each joint angle can
- * be read from the representation that is most accurate for that view.
+ * Estimates how the body is turned relative to the camera for the legacy Auto blend.
  *
  * yaw 0° = pure lateral (side-on) view, 90° = facing the camera. The estimate uses
  * the shoulder and hip lines of the 3D world landmarks and is smoothed over time:
@@ -12,7 +11,7 @@ import { JOINTS } from './landmark-indices.mjs';
 function lateralYaw(a, b) {
   if (!a || !b) return null;
   const dx = b.x - a.x;
-  const dz = (b.z ?? 0) - (a.z ?? 0);
+  const dz = b.z - a.z;
   const len = Math.hypot(dx, dz);
   if (len < 0.05) return null;
   // Lateral axis along depth (dz) => side view (yaw 0); along x => frontal (yaw 90).
@@ -42,7 +41,7 @@ export class ViewOrientationEstimator {
   }
 
   _visible(p) {
-    return p && Number.isFinite(p.x) && (p.visibility ?? 1) >= this.minVisibility;
+    return p && Number.isFinite(p.x) && Number.isFinite(p.z) && (p.visibility ?? 1) >= this.minVisibility;
   }
 
   /**
@@ -94,9 +93,8 @@ export class ViewOrientationEstimator {
 export const SAGITTAL_ANGLE_KEYS = Object.freeze(['leftKnee', 'rightKnee', 'leftHip', 'rightHip']);
 
 /**
- * Blends 2D and 3D angles by view: lower-limb sagittal angles use the 2D image
- * angle in lateral views (precise) and the 3D world angle in oblique/frontal views
- * (no foreshortening). Other joints keep the 3D angle, falling back to 2D.
+ * Blends image-derived and model-estimated 3D angles by inferred view. Other
+ * joints keep the 3D estimate, falling back to 2D when unavailable.
  */
 export function blendAnglesByView(angles2D, angles3D, weights) {
   const out = {};

@@ -1,15 +1,13 @@
 /**
  * Live frame joint-angle selection.
  *
- * Picks the measurement source per joint — 2D image angles, 3D world angles,
- * or a view-aware blend — mirroring the live processFrame selection exactly:
- * '2d' forces image angles, '3d' overrides with finite world angles (falling
- * back to 2D), and 'auto' blends sagittal joints by view while keeping other
- * joints on the 3D measurement. Null world landmarks fall back to 2D in
- * every mode. Zero-valued angles are real measurements, never "missing".
+ * Picks unsigned interior angles per anatomical joint. 'projected_2d' (legacy
+ * setting '2d') uses only the unmirrored source image. The legacy '3d' and
+ * 'auto' modes may fall back to 2D; Auto may yaw-adjust 2D before blending.
+ * Preview mirroring and stage layout are not inputs to joint-angle selection.
  */
 
-import { ANGLE_DEFINITIONS, getJointAngles, getJointAngles3D } from './angle-calculations.mjs';
+import { ANGLE_DEFINITIONS, getJointAngles, getJointAngles3D, sagittalProjectionCosine } from './angle-calculations.mjs';
 import { blendAnglesByView, SAGITTAL_ANGLE_KEYS } from './view-orientation.mjs';
 
 const finite = v => Number.isFinite(v);
@@ -34,22 +32,24 @@ function sourceFor(key, a2, a3, mode, view) {
  * Computes the live frame's joint angles and the measurement source behind each one.
  *
  * @param {Object} options
- * @param {Array|null} options.landmarks filtered 2D image landmarks
- * @param {Array|null} options.worldLandmarks filtered 3D world landmarks (null when unavailable)
- * @param {number} options.width video width in pixels
- * @param {number} options.height video height in pixels
+ * @param {Array|null} options.landmarks normalized unmirrored source-image landmarks
+ * @param {Array|null} options.worldLandmarks model-estimated 3D landmarks (null when unavailable)
+ * @param {number} options.width intrinsic video width in pixels
+ * @param {number} options.height intrinsic video height in pixels
  * @param {number} [options.threshold] landmark confidence threshold
- * @param {'auto'|'3d'|'2d'} [options.mode] angle dimension mode
+ * @param {'auto'|'3d'|'2d'|'projected_2d'} [options.mode] angle dimension mode
  * @param {Object|null} [options.view] view estimate ({ sagittal2DWeight, ... }), used in 'auto'
  * @param {boolean} [options.includeSources] build the per-joint source map (hot path can skip it)
- * @returns {{ angles: Object, sources: Object<'2d'|'3d'|'blend'|null>|null }}
+ * @returns {{ angles: Object, sources: Object<'2d'|'3d'|'blend'|null>|null, yawAdjusted2D: boolean }}
  */
 export function computeFrameAngles({ landmarks, worldLandmarks, width, height, threshold, mode = 'auto', view = null, includeSources = true }) {
-  const angles2D = getJointAngles(landmarks, width, height, threshold, mode === 'auto' && worldLandmarks ? view : null);
+  const imageView = mode === 'auto' && worldLandmarks ? view : null;
+  const angles2D = getJointAngles(landmarks, width, height, threshold, imageView);
 
-  if (mode === '2d' || !worldLandmarks) {
+  if (mode === 'projected_2d' || mode === '2d' || !worldLandmarks) {
     return {
       angles: angles2D,
+      yawAdjusted2D: false,
       sources: includeSources
         ? Object.fromEntries(ANGLE_DEFINITIONS.map(def => [
             def.key,
@@ -72,6 +72,7 @@ export function computeFrameAngles({ landmarks, worldLandmarks, width, height, t
 
   return {
     angles,
+    yawAdjusted2D: includeSources && sagittalProjectionCosine(imageView) !== 1,
     sources: includeSources
       ? Object.fromEntries(ANGLE_DEFINITIONS.map(def => [
           def.key,

@@ -5,8 +5,10 @@ import {
   getJointAngles,
   getJointAngles3D,
 } from '../src/biomechanics/angle-calculations.mjs';
-import { blendAnglesByView, SAGITTAL_ANGLE_KEYS } from '../src/biomechanics/view-orientation.mjs';
+import { blendAnglesByView, SAGITTAL_ANGLE_KEYS, ViewOrientationEstimator } from '../src/biomechanics/view-orientation.mjs';
 import { computeFrameAngles } from '../src/biomechanics/frame-angles.mjs';
+import { WorldPoseFilter } from '../src/filters/world-pose-filter.mjs';
+import { KinematicBoneFilter } from '../src/filters/kinematic-filter.mjs';
 
 const p2 = (x, y, visibility = 0.99) => ({ x, y, visibility, presence: 0.99 });
 const p3 = (x, y, z = 0, visibility = 0.99) => ({ x, y, z, visibility, presence: 0.99 });
@@ -105,6 +107,24 @@ test('mode 3d falls back to the 2D angle when the world angle is null', () => {
   });
   assert.equal(angles.leftKnee, 90);
   assert.equal(sources.leftKnee, '2d');
+});
+
+test('world pipeline cannot turn missing or invalid depth into an estimated 3D knee angle', () => {
+  const smooth = new WorldPoseFilter();
+  const bones = new KinematicBoneFilter();
+  const full = pose3D('rightKnee', A3_180);
+  for (let i = 0; i < 6; i++) bones.filter(smooth.filter(full, i * 33), i * 33);
+  for (const [i, z] of [undefined, null, NaN, Infinity].entries()) {
+    const incomplete = [...full];
+    incomplete[28] = { ...incomplete[28], z }; // right ankle
+    const timeMs = (i + 6) * 33;
+    const { angles, sources } = computeFrameAngles({ ...ARGS, mode: '3d',
+      landmarks: pose2D('rightKnee', A2_90),
+      worldLandmarks: bones.filter(smooth.filter(incomplete, timeMs), timeMs),
+    });
+    assert.equal(angles.rightKnee, 90, String(z));
+    assert.equal(sources.rightKnee, '2d', String(z));
+  }
 });
 
 test('mode 3d preserves a zero world angle instead of falling back to 2D', () => {
@@ -263,4 +283,44 @@ test('auto mode recovers a sagittal knee angle from an oblique camera view', () 
   };
   assert.equal(computeFrameAngles(frame).angles.leftKnee, 135);
   assert.ok(computeFrameAngles({ ...frame, mode: '2d' }).angles.leftKnee > 135);
+});
+
+test('projected_2d uses source pixels and preserves anatomical knee identities under x reflection', () => {
+  // MediaPipe indices: hips 23/24, knees 25/26, ankles 27/28 (anatomical L/R).
+  // Left pixel rays (0, -90), (90, 90) give 135°; right rays (0, -90), (0, 90) give 180°.
+  const points = { 23: [240, 150], 25: [240, 240], 27: [330, 330],
+    24: [530, 150], 26: [530, 240], 28: [530, 330] };
+  for (const [width, height] of [[800, 480], [800, 800]]) {
+    const landmarks = Array.from({ length: 33 }, (_, i) => points[i]
+      ? p2(points[i][0] / width, points[i][1] / height) : null);
+    for (const input of [landmarks, landmarks.map(p => p && { ...p, x: 1 - p.x })]) {
+      const args = { landmarks: input, width, height,
+        worldLandmarks: pose3D('leftKnee', A3_90), view: { yawDeg: 40, sagittal2DWeight: 0.5 } };
+      const projected = computeFrameAngles({ ...args, mode: 'projected_2d' });
+      assert.equal(projected.angles.leftKnee, 135);
+      assert.equal(projected.angles.rightKnee, 180);
+      assert.equal(projected.sources.leftKnee, '2d');
+      assert.equal(projected.sources.rightKnee, '2d');
+      assert.deepEqual(computeFrameAngles({ ...args, mode: '2d' }), projected, 'legacy mode alias');
+    }
+  }
+});
+
+test('degenerate projected knee stays unavailable even when its 3D rays are valid', () => {
+  for (const knee of ['leftKnee', 'rightKnee']) {
+    const { angles, sources } = computeFrameAngles({ ...ARGS, mode: 'projected_2d',
+      landmarks: pose2D(knee, DEGENERATE_2D), worldLandmarks: pose3D(knee, A3_90) });
+    assert.equal(angles[knee], null);
+    assert.equal(sources[knee], null);
+  }
+});
+
+test('a torso with missing depth cannot establish a model-based yaw estimate', () => {
+  const world = [];
+  world[11] = p3(0, 0.6, 0);
+  world[12] = p2(0.22, 0.6);
+  world[23] = p3(0, 0, 0);
+  world[24] = p2(0.22, 0);
+  const view = new ViewOrientationEstimator().update(world, 0);
+  assert.equal(view.yawDeg, null);
 });

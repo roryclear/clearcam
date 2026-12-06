@@ -10,6 +10,8 @@ import {
   angleUncertainty,
 } from '../src/biomechanics/angle-calculations.mjs';
 import { analyzeSymmetry } from '../src/biomechanics/symmetry-analyzer.mjs';
+import { formatAngle } from '../src/biomechanics/angle-convention.mjs';
+import { exportToCSV, exportToJSON } from '../src/sessions/export-helpers.mjs';
 
 const point = (x, y, visibility = 0.99) => ({ x, y, visibility, presence: 0.99 });
 const blankPose = () => Array.from({ length: 33 }, () => point(0.5, 0.5));
@@ -114,6 +116,28 @@ test('Clinical convention: knee/hip/elbow as flexion, shoulder unchanged, labels
   assert.equal(formatAngle('leftKnee', 95.4), '95°');
   setAngleConvention('clinical');
   assert.equal(formatAngle('leftKnee', 95.4), '85°');
+});
+
+test('legacy frame exports keep unsigned interior values regardless of display conversion', () => {
+  const angles = { leftKnee: 135, rightKnee: 180, leftHip: 153, rightHip: null,
+    leftElbow: 180, rightElbow: 120, leftShoulder: 0, rightShoulder: 90 };
+  const session = { frames: [{ timeMs: 0, phase: 'tracking', status: 'active', angles }] };
+  for (const [key, clinical, interior] of [
+    ['leftKnee', '45°', '135°'], ['rightKnee', '0°', '180°'],
+    ['leftHip', '27°', '153°'], ['rightHip', '—', '—'],
+    ['leftElbow', '0°', '180°'], ['rightElbow', '60°', '120°'],
+    ['leftShoulder', '0°', '0°'], ['rightShoulder', '90°', '90°'],
+  ]) {
+    assert.equal(formatAngle(key, angles[key], 'clinical'), clinical, key);
+    assert.equal(formatAngle(key, angles[key], 'interior'), interior, key);
+  }
+  assert.deepEqual(exportToCSV(session).split('\n'), [
+    'elapsed_ms,elapsed_sec,phase,status,reps,leftKnee,rightKnee,leftHip,rightHip,leftElbow,rightElbow,leftShoulder,rightShoulder',
+    '0,0.000,"tracking","active",0,135,180,153,,180,120,0,90',
+  ]);
+  assert.deepEqual(JSON.parse(exportToJSON(session)).frames[0].angles,
+    { leftKnee: 135, rightKnee: 180, leftHip: 153, rightHip: null,
+      leftElbow: 180, rightElbow: 120, leftShoulder: 0, rightShoulder: 90 });
 });
 
 test('Angle reliability flags the far-side limb side-on and low-confidence joints', async () => {
