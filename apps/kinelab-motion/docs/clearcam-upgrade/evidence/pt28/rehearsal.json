@@ -1,0 +1,164 @@
+{
+  "startedUTC": "2026-12-06T09:10:00.903Z",
+  "appCommit": "2d45dc1e79f48d32a9dfe827bdf2d907ef46b0f1",
+  "origin": "http://localhost:4173",
+  "browserMode": "headed; disposable unsigned-in profile",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "deviceScaleFactor": 1,
+    "mobile": false
+  },
+  "paced": true,
+  "steps": [
+    {
+      "name": "Open the camera-free shoulder lesson",
+      "targetSec": 0,
+      "elapsedStartMs": 11,
+      "elapsedEndMs": 154,
+      "heading": "Shoulder abduction",
+      "setup": "Admissible view: standing, front-facing"
+    },
+    {
+      "name": "Observe rest, peak and return",
+      "targetSec": 45,
+      "elapsedStartMs": 45012,
+      "elapsedEndMs": 45294,
+      "phases": [
+        "Rest · frame 1 of 10",
+        "Peak · frame 5 of 10",
+        "Return · frame 10 of 10",
+        "Peak · frame 5 of 10"
+      ],
+      "result": "Anatomical left · Projected front view. Rest, peak and return were observed.\n\nRest elevation\n10°\nPeak elevation\n105°\nRest-to-peak excursion\n95°"
+    },
+    {
+      "name": "Withhold the cropped peak",
+      "targetSec": 105,
+      "elapsedStartMs": 105014,
+      "elapsedEndMs": 105268,
+      "gap": "Gap: elbow out of frame · frame 5 of 10",
+      "result": "Anatomical left · ROM withheld. An elbow went out of frame. The missing observation breaks the trial.",
+      "unsupported": "Anatomical left · ROM withheld. A frontal view was not verified. The side view does not qualify for this lesson."
+    },
+    {
+      "name": "Replay separate authored squat telemetry",
+      "targetSec": 155,
+      "elapsedStartMs": 155011,
+      "elapsedEndMs": 155870,
+      "timeline": "2.6s / 4.1s [f:26]",
+      "separateChartRuns": 2,
+      "skippedAngleAtMs": 2600,
+      "summary": "Session observation summary\n\nGenerated on this device from recorded telemetry. Observations only, not a diagnosis or a clinical measurement.\n\nMovement mode\nSquat\nCamera view\nSide view · 41 of 42 recorded frames with a view estimate\nFrame coverage\nKnee · 41 of 42 recorded frames usable\nObserved repetitions\n1 of 2 recorded counter steps had a complete observation.\nMean duration per observed rep\n1.400 s\nMean observed range of motion (ROM)\n75.0° (knee angle excursion)\nWhat is uncertain?\n\nCoverage is a count of recorded frames, not time covered or an accuracy score. View is a coarse torso estimate, not a verified camera angle. A missing measurement stays a gap.\n\nDuration and ROM use the complete, confidence-qualified subset of the offline rep analysis. ROM is the excursion between starting and extreme interior joint angles, as in the rep CSV. The angle coordinate source is not recorded. Recording duration is not rep or hold timing.\n\nSome recorded frames did not have a usable view, angle, or tracking confidence for this movement.\nAt least one counter step was left without a complete observation. It is not included in timing or ROM.\nEducational discussion\n\nWhich part of the movement would you leave unmeasured if the view changed or a landmark left the frame? This is a learning prompt, not a conclusion about the person recorded."
+    },
+    {
+      "name": "Delete the synthetic session and reload",
+      "targetSec": 225,
+      "elapsedStartMs": 225013,
+      "elapsedEndMs": 225250,
+      "indexCount": 0,
+      "fixturePresent": false,
+      "selectorOptions": 1,
+      "summaryHidden": true
+    },
+    {
+      "name": "Switch to static fallback with server stopped",
+      "targetSec": 250,
+      "elapsedStartMs": 250012,
+      "elapsedEndMs": 250315,
+      "curlExit": 7,
+      "http": "000",
+      "origin": "file://",
+      "navigatorOnline": false,
+      "visuals": [
+        {
+          "file": "success.webp",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "file": "withheld.webp",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "file": "gap.webp",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "file": "summary.webp",
+          "width": 1440,
+          "height": 900
+        }
+      ],
+      "imageSha256": {
+        "success.webp": "987783841c631d9462d18b2f217e564dfd36e6f92e7e351e1becc3de5e95a58d",
+        "withheld.webp": "3df84d56fd770a4863c67d0c6a5f5d9a408f14b1f5277b9705aed6357c744bf5",
+        "summary.webp": "b18b8d7a8331ce25a9352d81e025855b1b26edc0e468496fb475ce99fcb6f3e8",
+        "gap.webp": "8f4331d051a1c8acf48eea83278de7d5e369993b3216c0e0d791a1aa88210349"
+      },
+      "cameraCalls": 0,
+      "externalResources": []
+    },
+    {
+      "name": "End on the observability question",
+      "targetSec": 300,
+      "elapsedStartMs": 300006,
+      "elapsedEndMs": 300006,
+      "display": "offline backup",
+      "cameraUsed": false
+    }
+  ],
+  "pageChecks": {
+    "studioBeforeProbe": {
+      "cameraCalls": 0,
+      "errors": [],
+      "externalResources": []
+    },
+    "shoulderLesson": {
+      "cameraCalls": 0,
+      "errors": [],
+      "externalResources": []
+    },
+    "studioReplay": {
+      "cameraCalls": 0,
+      "errors": [],
+      "externalResources": []
+    },
+    "studioAfterDeletionReload": {
+      "cameraCalls": 0,
+      "errors": [],
+      "externalResources": []
+    },
+    "standaloneBackup": {
+      "cameraCalls": 0,
+      "errors": [],
+      "externalResources": []
+    }
+  },
+  "server": {
+    "command": "python apps/kinelab-motion/serve.py 4173",
+    "curlExit": 0,
+    "http": "200",
+    "stop": {
+      "exitCode": null,
+      "signal": "SIGTERM"
+    }
+  },
+  "browser": "Chrome/158.0.8127.108",
+  "permissions": [
+    [
+      "camera",
+      "denied"
+    ],
+    [
+      "microphone",
+      "denied"
+    ]
+  ],
+  "egressProbe": "TypeError",
+  "outcome": "passed",
+  "profileRemoved": true,
+  "cdpListenerClosed": true
+}

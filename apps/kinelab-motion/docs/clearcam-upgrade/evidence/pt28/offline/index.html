@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>ClearCam PT · Camera-free backup</title>
+<style>
+  :root { color-scheme: dark; color: #edf4ff; background: #101722; font: 112.5%/1.55 system-ui, sans-serif; }
+  main { max-width: 68rem; margin: 0 auto; padding: clamp(1rem, 4vw, 3rem); }
+  h1 { font-size: clamp(1.9rem, 5vw, 3.2rem); line-height: 1.1; }
+  h2 { line-height: 1.2; }
+  header, section { margin-bottom: 2rem; }
+  section { border-top: 1px solid #627086; padding-top: .7rem; }
+  .badge { color: #8beecf; font-weight: 700; }
+  p { max-width: 72ch; }
+  nav { display: flex; flex-wrap: wrap; gap: .45rem 1.1rem; }
+  a { color: #aaf4e3; text-underline-offset: .18em; }
+  a:focus-visible { outline: .15rem solid #ffd190; outline-offset: .2em; }
+  figure { margin: 1rem 0 1.5rem; }
+  figcaption { color: #cbd7e9; }
+  img { display: block; max-width: 100%; height: auto; border: 1px solid #627086; }
+  @media print { :root { color-scheme: light; color: black; background: white; } .badge, a, figcaption { color: black; } figure { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="badge">RECORDED SCREENS · SYNTHETIC DATA ONLY · EDUCATION ONLY</p>
+    <h1>ClearCam PT · Camera-free backup</h1>
+    <p>This static handout opens without a server. The stills show earlier browser interactions on authored landmarks or telemetry. Nothing here starts the camera, replays a session, or measures a person.</p>
+    <nav aria-label="Demo steps">
+      <a href="#movement">1. Observe the movement</a>
+      <a href="#uncertainty">2. Withhold the estimate</a>
+      <a href="#replay">3. Explain the gap</a>
+      <a href="#cleanup">4. Confirm cleanup</a>
+    </nav>
+  </header>
+  <section id="movement">
+    <h2>1. Shoulder abduction: what was visible?</h2>
+    <p>Standing, front-facing, anatomical left. The synthetic trial shows arms-down rest, lateral elevation and a visible return. The illustrated peak is 105°, rest is 10°, and rest-to-peak excursion is 95°. Those are projected arm-to-trunk angles in this fixture, not isolated glenohumeral motion, healthy targets or clinical measurements.</p>
+    <figure><img src="success.webp" width="1440" height="900" alt="Synthetic left arm at peak. Highlighted rays connect the shoulder to its elbow and same-side hip."><figcaption>Peak freeze-frame from a completed synthetic trace. Ask learners to identify the two rays and the anatomical side.</figcaption></figure>
+  </section>
+  <section id="uncertainty">
+    <h2>2. Cropped elbow: ROM withheld</h2>
+    <p>At the first peak sample the elbow is outside the frame. Seeing it in the next sample does not repair the missing observation. Withheld is not 0°. A single RGB camera cannot verify the movement plane or measure metric depth.</p>
+    <figure><img src="withheld.webp" width="1440" height="900" alt="First peak with a missing elbow. The browser says ROM and left/right comparison are withheld."><figcaption>Ask what would make a new attempt observable, without guessing the missing peak.</figcaption></figure>
+  </section>
+  <section id="replay">
+    <h2>3. Separate replay: authored squat telemetry, no video</h2>
+    <p>The left-knee interior angle is missing at 2.6 s, so the line breaks rather than going to zero. The local summary reports 41 of 42 usable recorded frame entries and 1 of 2 recorded counter steps with complete observations. The fixture's 1.400 s and 75.0° describe that one qualified cycle. Coverage is not time covered or a measure of accuracy.</p>
+    <figure><img src="gap.webp" width="1440" height="900" alt="Left-knee replay chart with a break in the line at the cursor, 2.6 seconds."><figcaption>Read the gap separately from the replay clock, which can still advance.</figcaption></figure>
+    <figure><img src="summary.webp" width="1440" height="900" alt="Session observation summary with the qualified count, frame coverage and uncertainty disclosure open."><figcaption>Read the denominator before interpreting the observed count.</figcaption></figure>
+  </section>
+  <section id="cleanup">
+    <h2>4. What was deleted?</h2>
+    <p>During rehearsal, Delete session removed the authored telemetry from the demo profile; the summary and session entry stayed gone after a reload. This static copy does not delete anything. In an actual studio session, check the correct browser profile and origin; separately handle any downloads or copies.</p>
+    <p>Close with one question: <strong>Which result would you withhold, and what additional observation or reference would you need?</strong> This prototype is not clinically validated and cannot measure strength, muscle activation, force, center of pressure, stability or diagnosis.</p>
+  </section>
+</main>
+</body>
+</html>
