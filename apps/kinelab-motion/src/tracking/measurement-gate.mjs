@@ -198,7 +198,10 @@ export class MeasurementGate {
     } else if (setupKey && this.setupRun < RECOVERY_FRAMES) {
       setup = { ...setup, state: 'checking', reason: 'recovering', guidance: 'Checking setup… hold this view.' };
     }
-    return { context, reason, joints, angles, sources, yawAdjusted2D: candidate.yawAdjusted2D, setup,
+    // Record the current coarse torso observation, never the recommended or
+    // operator-selected view, partial torso evidence, or the smoothed yaw.
+    const observedView = !reason && view?.setupView?.issue === null ? view.setupView.view : null;
+    return { context, exerciseId: exercise, observedView, reason, joints, angles, sources, yawAdjusted2D: candidate.yawAdjusted2D, setup,
       landmarks: usable, worldLandmarks: currentWorld?.map((p, i) => usable?.[i] ? p : null) ?? null,
       counterReason, counterSide: signal.counterSide };
   }

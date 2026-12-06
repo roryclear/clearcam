@@ -293,7 +293,29 @@
         </div>
 
         <div class="analytics-body">
-          <!-- Workout Results Summary Card -->
+          <section id="session-summary" class="session-summary" aria-labelledby="session-summary-heading" hidden>
+            <h3 id="session-summary-heading">Session observation summary</h3>
+            <p>Generated on this device from recorded telemetry. Observations only, not a diagnosis or a clinical measurement.</p>
+            <dl>
+              <div><dt>Movement mode</dt><dd id="summary-movement"></dd></div>
+              <div><dt>Camera view</dt><dd id="summary-view"></dd></div>
+              <div><dt>Frame coverage</dt><dd id="summary-coverage"></dd></div>
+              <div><dt>Observed repetitions</dt><dd id="summary-reps"></dd></div>
+              <div><dt>Mean duration per observed rep</dt><dd id="summary-time"></dd></div>
+              <div><dt>Mean observed range of motion (ROM)</dt><dd id="summary-rom"></dd></div>
+            </dl>
+            <details id="session-summary-limits">
+              <summary id="session-summary-limits-toggle">What is uncertain?</summary>
+              <p>Coverage is a count of recorded frames, not time covered or an accuracy score. View is a coarse torso estimate, not a verified camera angle. A missing measurement stays a gap.</p>
+              <p>Duration and ROM use the complete, confidence-qualified subset of the offline rep analysis. ROM is the excursion between starting and extreme interior joint angles, as in the rep CSV. The angle coordinate source is not recorded. Recording duration is not rep or hold timing.</p>
+              <ul id="summary-limit-items"></ul>
+              <h4>Educational discussion</h4>
+              <p>Which part of the movement would you leave unmeasured if the view changed or a landmark left the frame? This is a learning prompt, not a conclusion about the person recorded.</p>
+            </details>
+          </section>
+
+          <details class="legacy-replay-metrics" id="legacy-replay-metrics">
+          <summary>Legacy replay metrics</summary>
           <div class="workout-results-card" id="workout-results-card">
             <div class="results-header">
               <span class="results-badge-tag" id="res-exercise-tag">SESSION RESULTS</span>
@@ -313,7 +335,7 @@
                 <span class="metric-value" id="res-peak-angle">--°</span>
               </div>
               <div class="result-metric">
-                <span class="metric-label">BILATERAL SYMMETRY</span>
+                <span class="metric-label">MEAN KNEE ANGLE DIFFERENCE</span>
                 <span class="metric-value" id="res-symmetry">--</span>
               </div>
               <div class="result-metric">
@@ -330,6 +352,8 @@
               </div>
             </div>
           </div>
+
+          </details>
 
           <!-- Synchronized Video + Skeletal Replay Stage -->
           <div class="replay-stage-wrapper" id="replay-stage-wrapper">

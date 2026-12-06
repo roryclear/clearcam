@@ -45,6 +45,7 @@ export class SessionRecorder {
     this.sessionId = `session_${Date.now()}`;
     this.startTimeMs = performance.now();
     this.exerciseId = exerciseId;
+    this.mixedExercise = false;
     this.frames = [];
     this.videoChunks = [];
     this.videoMimeType = null;
@@ -86,9 +87,17 @@ export class SessionRecorder {
     reps = 0,
   }) {
     if (!this.isRecording) return;
+    let observation;
     if (measurement) {
       ({ landmarks, angles } = measurement);
       timestampMs = measurement.context.timeMs;
+      if (typeof measurement.exerciseId === 'string') {
+        this.mixedExercise ||= measurement.exerciseId !== this.exerciseId.replaceAll('-', '_');
+        observation = {
+          view: ['side', 'front', 'oblique'].includes(measurement.observedView) ? measurement.observedView : null,
+          counterEligible: !measurement.reason && !measurement.counterReason && status !== 'tracking-lost',
+        };
+      }
     }
 
     // Compact landmark representation: array of [x, y, z, vis] or null
@@ -127,6 +136,7 @@ export class SessionRecorder {
       landmarks: compactLandmarks,
       angles: cleanAngles,
       ...(cleanRaw ? { rawAngles: cleanRaw } : {}),
+      ...(observation ? { observation } : {}),
       phase,
       status,
       reps,
@@ -141,6 +151,7 @@ export class SessionRecorder {
       id: this.sessionId,
       recordedAt: new Date().toISOString(),
       exerciseId: this.exerciseId,
+      ...(this.mixedExercise ? { mixedExercise: true } : {}),
       frameCount: this.frames.length,
       durationMs: totalDurationMs,
       finalReps,

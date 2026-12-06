@@ -279,6 +279,27 @@ a { color: inherit; text-decoration: none; }
 .btn-close { background: none; border: 0; color: #8292a8; font-size: 18px; padding: 4px 8px; border-radius: 6px; }
 .btn-close:hover { background: #1c2738; color: #fff; }
 
+.session-summary {
+  background: #111c2d;
+  border: 1px solid #2d415d;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 14px 0;
+  color: #dbe7f5;
+  font-size: .875rem;
+  line-height: 1.5;
+}
+.session-summary h3, .session-summary h4 { margin: 0; }
+.session-summary p { margin: .5em 0 1em; }
+.session-summary dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 12px; }
+.session-summary dl > div { background: #0a1422; border-radius: 8px; padding: 10px; }
+.session-summary dt { font-weight: 700; color: #a7bdd6; }
+.session-summary dd { margin: 4px 0 0; }
+.session-summary summary, .legacy-replay-metrics > summary { cursor: pointer; min-height: 24px; width: fit-content; }
+.session-summary summary:focus-visible, .legacy-replay-metrics > summary:focus-visible { outline: 2px solid #6eead1; outline-offset: 3px; }
+@media (max-width: 760px) { .session-summary dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .session-summary dl { grid-template-columns: minmax(0, 1fr); } }
+
 /* Workout Results Summary Card */
 .workout-results-card {
   background: linear-gradient(135deg, #101c2d 0%, #0c1624 100%);

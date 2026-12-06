@@ -43,6 +43,7 @@ import { defaultSessionStorage } from './sessions/session-storage.mjs';
 import { TimelinePlayer } from './sessions/timeline-player.mjs';
 import { ChartRenderer, LiveAngleHistory } from './sessions/chart-renderer.mjs';
 import { exportToCSV, exportToJSON, exportRepsToCSV, downloadFile } from './sessions/export-helpers.mjs';
+import { summarizeObservation } from './sessions/session-summary.mjs';
 import { RepTracker, analyzeReps, summarizeSession, profileFor, countedReps } from './exercises/rep-analysis.mjs';
 import { offlineSessionFrames, stripRawAngles } from './sessions/offline-analysis.mjs';
 import { SessionComparisonView } from './sessions/session-comparison-view.mjs';
@@ -728,7 +729,7 @@ function frameLoop() {
     const context = { streamEpoch: appState.sessionToken, frameId: null, timeMs: now, receivedAt: now,
       clock: 'callback', issue: 'stale-frame', width: video.videoWidth, height: video.videoHeight };
     appState.lastFraming = null;
-    publishMeasurement(measurementGate.update({ context }), 'lost');
+    publishMeasurement(measurementGate.update({ context, exerciseId: cfg.exercise.activeExercise }), 'lost');
   }
   if (appState.lastMeasurement?.reason === 'stale-frame' && graphHasHistory && now - lastGraphDraw >= 200) {
     renderLiveGraph(now);
@@ -1380,6 +1381,7 @@ function releaseReplayVideo() {
 
 function resetReplayView(title) {
   appState.currentSessionViewing = null;
+  renderSessionSummary(null);
   player.stop();
   player.detachVideoElement();
   player.loadSession(null);
@@ -1452,6 +1454,48 @@ function renderRepResults(reps, profile) {
   nodes.resQuality.textContent = `${s.reliable}/${s.total}`;
 }
 
+const summaryViewLabels = { side: 'Side view', front: 'Front view', oblique: 'Oblique view', mixed: 'Mixed views' };
+const summaryLimitLabels = {
+  empty: 'No frames were recorded.',
+  'mixed-exercises': 'The movement mode changed during recording. Rep counts, timing, and ROM cannot be assigned to one movement.',
+  'stance-teaching-only': 'Live single-leg stance timing is unavailable. The camera-free stance lesson uses authored observations.',
+  'no-rep-profile': 'There is no repetition analysis for this movement mode.',
+  'no-provenance': 'This recording does not contain the view and measurement checks needed to qualify observations.',
+  'time-gap': 'Some frame times were missing, repeated, out of order, or too far apart. Timing does not bridge those gaps.',
+  'frame-gaps': 'Some recorded frames did not have a usable view, angle, or tracking confidence for this movement.',
+  'invalid-counter': 'The recorded counter was incomplete or invalid.',
+  'unmeasured-reps': 'At least one counter step was left without a complete observation. It is not included in timing or ROM.',
+};
+
+function renderSessionSummary(result) {
+  const section = el('session-summary');
+  section.hidden = result === null;
+  el('session-summary-limits').open = false;
+  el('legacy-replay-metrics').open = false;
+  const unavailable = 'Unavailable';
+  const { movement, view, coverage, observedReps, counterSteps, meanDurationMs, meanRomDeg, limits } = result ?? {};
+  const steps = counterSteps === 1 ? 'recorded counter step' : 'recorded counter steps';
+  const reps = observedReps === 0 ? '0 new repetitions observed.'
+    : observedReps != null ? `${observedReps} of ${counterSteps} ${steps} had a complete observation.`
+      : `${unavailable}${counterSteps > 0 ? ` — no complete observation for ${counterSteps} ${steps}.` : ''}`;
+  const values = {
+    movement: movement ?? unavailable,
+    view: view?.observed ? `${summaryViewLabels[view.kind]} · ${view.observed} of ${view.total} recorded frames with a view estimate` : 'View unknown',
+    coverage: coverage ? `${coverage.joint} · ${coverage.usable} of ${coverage.total} recorded frames usable` : unavailable,
+    reps,
+    time: meanDurationMs != null ? `${(meanDurationMs / 1000).toFixed(3)} s` : unavailable,
+    rom: meanRomDeg != null ? `${meanRomDeg.toFixed(1)}° (${coverage.joint.toLowerCase()} angle excursion)` : unavailable,
+  };
+  for (const [field, value] of Object.entries(values)) el(`summary-${field}`).textContent = result ? value : '';
+  const notes = el('summary-limit-items');
+  notes.hidden = !limits?.length;
+  notes.replaceChildren(...(limits ?? []).map(key => {
+    const item = document.createElement('li');
+    item.textContent = summaryLimitLabels[key];
+    return item;
+  }));
+}
+
 async function loadSessionForPlayback(sessionId) {
   if (appState.deletingSessions) return;
   const fullSession = storage.getSession(sessionId);
@@ -1472,6 +1516,10 @@ async function loadSessionForPlayback(sessionId) {
     nodes.sessionSelectTop.value = sessionId;
   }
 
+  const analyzed = analysisFrames(fullSession);
+  const reps = analyzeReps(analyzed, fullSession.exerciseId);
+  renderSessionSummary(summarizeObservation(fullSession, { analysis: { frames: analyzed, reps } }));
+
   // Populate Workout Results Summary Card
   if (nodes.workoutResultsCard) {
     nodes.resExerciseTag.textContent = `${fullSession.exerciseId.toUpperCase()} SESSION RESULTS`;
@@ -1486,7 +1534,7 @@ async function loadSessionForPlayback(sessionId) {
     let peakDeg = null;
     let symSum = 0;
     let symCount = 0;
-    for (const f of analysisFrames(fullSession)) {
+    for (const f of analyzed) {
       const a = f.angles || {};
       const knee = [a.leftKnee, a.rightKnee].filter(Number.isFinite);
       const shoulder = [a.leftShoulder, a.rightShoulder].filter(Number.isFinite);
@@ -1505,9 +1553,6 @@ async function loadSessionForPlayback(sessionId) {
         symCount++;
       }
     }
-    // Per-rep analysis, recomputed from recorded frames with zero-phase smoothing
-    // (no causal lag), so older sessions get it too.
-    const reps = analyzeReps(analysisFrames(fullSession), fullSession.exerciseId);
     const repProfile = profileFor(fullSession.exerciseId);
     const reliableReps = reps.filter(r => r.quality === 'ok');
     // Peak from reliable reps where the rep extreme is the "peak" (squat/lunge depth,
@@ -1526,9 +1571,9 @@ async function loadSessionForPlayback(sessionId) {
     renderRepResults(reps, repProfile);
     if (symCount > 0) {
       const avgSym = Math.round((symSum / symCount) * 10) / 10;
-      nodes.resSymmetry.textContent = avgSym <= 10 ? `Balanced (±${avgSym}°)` : `Asymmetric (±${avgSym}°)`;
+      nodes.resSymmetry.textContent = `${avgSym}°`;
     } else {
-      nodes.resSymmetry.textContent = 'Stable';
+      nodes.resSymmetry.textContent = 'Unavailable';
     }
   }
 

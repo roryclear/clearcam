@@ -50,7 +50,7 @@ export const REP_PROFILES = Object.freeze({
 export const DEFAULT_QUALITY_GATE = 0.7;
 const SETTLE_TIMEOUT_MS = 1500;
 const MAX_LOW_FRACTION = 0.25;
-const REST_TOLERANCE_DEG = 10;
+export const REST_TOLERANCE_DEG = 10;
 
 const JOINT_POINTS = {
   Knee: { left: [JOINTS.leftHip, JOINTS.leftKnee, JOINTS.leftAnkle], right: [JOINTS.rightHip, JOINTS.rightKnee, JOINTS.rightAnkle] },
