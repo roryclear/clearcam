@@ -1,0 +1,108 @@
+{
+  "browser": "Chrome/158.0.8127.108",
+  "source": "Chromium fake camera; real SDK/model; synthetic telemetry injected at recorder boundary",
+  "start": {
+    "tracks": [
+      "video"
+    ],
+    "defaultSavedSessions": 0,
+    "defaultSavedVideos": 0
+  },
+  "capture": {
+    "telemetryFrames": 12,
+    "videoFrames": 12,
+    "videoBytes": 46109,
+    "mime": "video/webm;codecs=vp9"
+  },
+  "exports": [
+    {
+      "type": "json",
+      "bytes": 32906,
+      "scheme": "blob:"
+    },
+    {
+      "type": "csv",
+      "bytes": 685,
+      "scheme": "blob:"
+    }
+  ],
+  "deletion": {
+    "failedDeleteRetainedBoth": true,
+    "partialDeleteRetainedTelemetryForRetry": true,
+    "retryRemovedBoth": true,
+    "priorBlobURLRevoked": true,
+    "staleUI": false,
+    "downloadedCopiesRemain": true
+  },
+  "eviction": {
+    "cap": 20,
+    "evictedSessionAndVideo": true
+  },
+  "quotas": {
+    "videoCommitAborted": true,
+    "telemetrySurvived": true,
+    "telemetryQuotaPreservedExisting": true,
+    "deleteDuringSaveRejected": true,
+    "orphanVideos": 0
+  },
+  "clear": {
+    "sessionsAfterReload": 20,
+    "clearedAll": true,
+    "clearedResidualVideo": true
+  },
+  "network": {
+    "cspBlocksUnlistedOrigin": true,
+    "localHTTPRequests": 104,
+    "external": [
+      {
+        "origin": "https://cdn.jsdelivr.net",
+        "path": "/npm/@mediapipe/tasks-vision@1.2.3/+esm",
+        "external": true,
+        "query": false,
+        "scheme": "https:",
+        "method": "GET",
+        "phase": "model-start",
+        "type": "Script",
+        "body": false,
+        "status": 200
+      },
+      {
+        "origin": "https://cdn.jsdelivr.net",
+        "path": "/npm/@mediapipe/tasks-vision@1.2.3/wasm/vision_wasm_internal.js",
+        "external": true,
+        "query": false,
+        "scheme": "https:",
+        "method": "GET",
+        "phase": "model-start",
+        "type": "Script",
+        "body": false,
+        "status": 200
+      },
+      {
+        "origin": "https://cdn.jsdelivr.net",
+        "path": "/npm/@mediapipe/tasks-vision@1.2.3/wasm/vision_wasm_internal.wasm",
+        "external": true,
+        "query": false,
+        "scheme": "https:",
+        "method": "GET",
+        "phase": "model-start",
+        "type": "Fetch",
+        "body": false,
+        "status": 200
+      },
+      {
+        "origin": "https://storage.googleapis.com",
+        "path": "/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task",
+        "external": true,
+        "query": false,
+        "scheme": "https:",
+        "method": "GET",
+        "phase": "model-start",
+        "type": "Fetch",
+        "body": false,
+        "status": 200
+      }
+    ],
+    "uncaught": 0
+  }
+}

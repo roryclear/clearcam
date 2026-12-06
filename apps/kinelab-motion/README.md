@@ -152,7 +152,7 @@ CONFIDENCE / OUTLIER / ONE EURO FILTERING
 5. **2D angle calculation.** The app forms the angle at a landmark using its connected landmarks, scaled to video pixel width and height. Unreliable or degenerate inputs return `null` rather than a number.
 6. **Exercise recognition.** The selected module consumes angles, landmarks, and timestamps to advance a small state machine. The result controls counting, hold timers, and text/audio feedback.
 7. **Visual rendering.** A canvas positioned over the camera renders markers, limb links, arcs, degree badges, optional motion trails, and optional direction arrows.
-8. **Optional telemetry capture.** Pressing **Record** stores landmarks, angles, timestamps, current phase, status, and rep totals for later local analysis.
+8. **Optional session capture.** **Record session** saves telemetry for local analysis. Check **Include camera video (no audio)** before starting to save video as well.
 
 ### What is “AI” here?
 
@@ -313,12 +313,12 @@ The “form” sensitivity label is a UI name; it changes internal event thresho
 
 ### Privacy tab
 
-- **Local-Only Execution:** Explains the intended browser-local pose processing.
-- **Saved Motion Sessions:** Shows a rough local-storage usage estimate and saved count.
-- **Clear All Data:** Removes locally recorded sessions from the app's session index; it is not a delete-all-browser-history button.
+- **On-device pose tracking:** Explains model downloads and the restriction on SDK usage reporting.
+- **Saved Motion Sessions:** Shows an estimated telemetry size (excluding video) and saved count.
+- **Delete all sessions and videos:** Clears the app’s local telemetry and video stores without changing settings or deleting files you downloaded.
 - **Reset Defaults:** Replaces user settings with defaults; this is distinct from clearing sessions.
 
-There is also a settings-schema `recordingMode` value supporting `manual` and `off`, with `manual` as default; the current UI does not expose that choice as a separate control. Recording begins only when the user presses **Record**.
+Camera permission does not authorize recording. **Record session** saves telemetry; **Include camera video (no audio)** is unchecked by default and must be selected for each recording.
 
 ---
 
@@ -373,7 +373,7 @@ The app reports absolute left/right angle differences for available paired joint
 
 ### What the Record button saves
 
-**This is a measurement recorder, not a video recorder.** A session contains:
+**Record session** defaults to telemetry only. A session contains:
 
 - Session ID and creation time.
 - Selected exercise type.
@@ -388,7 +388,7 @@ The recorded `z` coordinate is a model value stored with the pose, **not calibra
 
 ### Where it is saved
 
-Sessions are stored in this browser's `localStorage` with an index. The code keeps **up to 20 indexed sessions** and removes the oldest session as newer ones are saved beyond that limit. Browser quota limits apply; large sessions may fail to save. The storage is linked to the browser profile and website origin, not automatically synchronized across devices.
+Telemetry and its index use `localStorage`; an opted-in video uses IndexedDB. There is no timed expiry. New saves can evict older sessions and their linked video when the 20-session cap or telemetry quota is reached. If the video cannot be stored, the app keeps authorized telemetry and reports the failed video save. Both stores are scoped to the browser profile and website origin. Clearing site data can erase them permanently.
 
 Browser storage is **not an encrypted vault**. Anyone with appropriate access to that browser profile/site data may be able to read stored movement measurements. Clearing browser/site data may erase sessions permanently.
 
@@ -404,7 +404,7 @@ Open **SESSIONS**, choose a saved item and select **Load & Inspect**:
 - Inspect measurements for the selected replay frame.
 - Delete the selected session.
 
-The recorded data reconstructs a skeleton sequence. Since the current recorder does not preserve raw video, replay is **skeleton and telemetry playback**, not replay of the original person on camera. The replay renderer draws onto the canvas when the live camera is not active.
+The replay shows a skeleton and telemetry, plus local camera video if you opted in and the video was saved. **Delete session** removes the telemetry and linked video from the browser, not downloaded copies.
 
 ### Ghost reference
 
@@ -429,7 +429,7 @@ Select two saved sessions and a joint. The comparison reports:
 | **JSON** | Session metadata, timestamps, compact landmarks, live angles, angles from unfiltered landmarks (`rawAngles`, dropped when storage is too full to keep them without evicting older sessions), phases, statuses and reps | Original camera video |
 | **CSV** | Row per frame with elapsed time, phase, status, reps, eight joint-angle fields | Raw landmark-coordinate arrays or original video |
 
-There is no built-in MP4 export, 3D animation export, PDF clinical report, or cloud backup in the current KineLab module.
+Export creates a local download, not an upload. Downloaded telemetry may still be sensitive. The app does not export raw camera video, manage copies you download, or automatically back them up.
 
 ---
 
@@ -482,7 +482,7 @@ A plain LAN URL such as `http://192.168.1.50:4173` is generally **not** consider
 6. Confirm the skeleton appears and the HUD reports tracking.
 7. Move gently through a few test repetitions. Watch the joint labels and movement-phase feedback.
 8. Open **Settings** to adjust smoothing, overlays and confidence.
-9. Press **Record** only if you want to save the movement measurements.
+9. Press **Record session** only if you want to save the movement measurements. Optionally check **Include camera video (no audio)** first.
 10. Stop recording and open **SESSIONS** to replay, graph, compare, export or delete them.
 
 ---
@@ -510,16 +510,14 @@ A **front-facing selfie camera** may be mirrored; use consistent mirroring and c
 
 The **pose inference** and **motion-session persistence** are designed for local execution in the browser. The current KineLab module does not define a backend API for uploading camera frames or saved sessions.
 
-MediaPipe Tasks keeps camera frames on-device, but per its own privacy notice it **sends performance and usage metrics about the API to Google**.
-
-However, the site **downloads its JavaScript library/WASM and machine-learning models from external hosts**. That is a network dependency; “local inference” is not the same as “fully offline from first use.” A normal hosted website also exposes ordinary page-request metadata to its hosting provider.
+The page downloads MediaPipe JavaScript/WASM from jsDelivr and model files from Google. The page’s `connect-src` policy permits its own origin and the WASM/model paths, and blocks MediaPipe’s separate usage-log endpoint. Keep the policy synchronized with the pinned SDK and asset locations when upgrading. This is not a strictly offline mode or a network policy for the whole browser or device. Hosting and download providers still see ordinary request metadata.
 
 ### Recording consent
 
 - Camera permission is requested through the browser.
-- Motion recording begins only after **Record** is pressed.
+- Motion recording begins only after **Record session** is pressed. Video also requires the per-recording opt-in.
 - Stop closes camera tracks and model resources.
-- Session data is retained in local browser storage until deleted, evicted by the app's 20-session policy, or cleared by the browser.
+- Telemetry and any accompanying video remain in local browser storage until deleted, evicted by the app’s cap or quota handling, or cleared by the browser. No deletion in the app removes external copies.
 - No sign-in, access-control roles, cloud sync, encryption-at-rest or cross-device backup are implemented in this static module.
 
 For private experimentation, use recordings of yourself or of participants who have clearly agreed to the capture. Do not put identifiable patient recordings or protected health information into this experimental tool without a dedicated privacy/security and regulatory review.
@@ -728,7 +726,7 @@ These are **directions for future development**, not claims about the current ap
 - Handle storage failures explicitly; consider IndexedDB for longer sessions.
 - Add phase/time alignment to session comparisons.
 - Improve ghost pose display and make saving/exporting clearer.
-- Make the recording status and “no raw video” distinction impossible to miss.
+- Keep telemetry-only recording and optional camera video distinct in consent, capture, and review.
 
 **Priority 4 — Add one playful experiment**
 

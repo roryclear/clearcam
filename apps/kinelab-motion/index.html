@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#080c16" />
   <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm/ https://storage.googleapis.com/mediapipe-models/pose_landmarker/" />
   <meta name="description" content="KineLab Motion 2.0: Modular, real-time, single-camera motion intelligence, multi-exercise recognition, and movement analytics." />
   <title>KineLab Motion 2.0 — Motion Intelligence Studio</title>
   <link rel="icon" href="data:," />
@@ -56,7 +57,7 @@
               <span class="subtle-text">/ Camera 01</span>
             </div>
             <div class="heading-actions">
-              <span id="recording-indicator" class="rec-pill" hidden><span class="rec-pulse"></span>REC <span id="rec-timer">00:00</span></span>
+              <span id="recording-indicator" class="rec-pill" hidden><span class="rec-pulse"></span><span id="recording-kind">REC</span> <span id="rec-timer">00:00</span></span>
               <span class="capture-label" id="capture-label"><span class="status-dot"></span><span>OFFLINE</span></span>
             </div>
           </div>
@@ -72,7 +73,7 @@
                 <svg viewBox="0 0 200 200" fill="none"><circle cx="100" cy="100" r="74" stroke="currentColor" stroke-dasharray="2 9" opacity=".4"/><circle cx="100" cy="100" r="51" stroke="currentColor" opacity=".2"/><path d="M81 71a19 19 0 1 1 38 0 19 19 0 0 1-38 0zm19 21v39m0-23-27 17m27-17 27 17m-27 6-18 32m18-32 18 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="100" cy="100" r="3" fill="currentColor"/></svg>
               </div>
               <p class="empty-title">Your movement canvas awaits.</p>
-              <p class="empty-caption">Start your camera to visualize live skeletal tracking.<br/>Processed privately in this browser. Nothing uploaded.</p>
+              <p class="empty-caption">Start your camera for on-device pose tracking. Starting the camera may download MediaPipe software and model files from jsDelivr and Google.</p>
               <span class="helper-hint">✳ &nbsp; Position camera at hip height and keep full body visible</span>
             </div>
 
@@ -100,10 +101,12 @@
               <button type="button" id="start-button" class="btn btn-primary"><span class="button-mark" aria-hidden="true">◉</span> Start camera</button>
               <button type="button" id="stop-button" class="btn btn-secondary" disabled>Stop</button>
               <button type="button" id="switch-button" class="btn btn-ghost" disabled>⇄ <span>Flip</span></button>
-              <button type="button" id="record-button" class="btn btn-record" disabled><span class="rec-dot">●</span> <span>Record</span></button>
+              <button type="button" id="record-button" class="btn btn-record" aria-describedby="recording-help" disabled><span class="rec-dot">●</span> <span>Record session</span></button>
+              <label><input type="checkbox" id="include-video" aria-describedby="recording-help" autocomplete="off" disabled /> Include camera video (no audio)</label>
             </div>
             <div class="tiny-status" id="tracking-pill"><span class="tiny-dot"></span>Waiting for camera</div>
           </div>
+          <p class="helper-hint" id="recording-help">Record session saves movement telemetry (pose landmarks, angles and timing) in this browser. Check the box before each recording to also save camera video.</p>
 
           <!-- Quick Controls Bar -->
           <div class="controls-row">
@@ -278,7 +281,7 @@
               <video id="replay-video" class="replay-video" playsinline muted></video>
               <canvas id="replay-canvas" class="replay-canvas" width="640" height="480"></canvas>
               <div id="replay-no-video" class="replay-no-video" hidden>
-                <span>Telemetry Replay (No camera video stream recorded)</span>
+                <span>Telemetry replay · No camera video available</span>
               </div>
             </div>
           </div>
@@ -316,15 +319,16 @@
             <canvas id="analytics-chart" width="900" height="180" class="analytics-chart-canvas"></canvas>
           </div>
 
+          <p class="helper-hint" id="session-copy-scope">Exports download telemetry, not video. Deleting sessions and videos in this browser does not remove downloaded copies.</p>
           <div class="analytics-actions">
             <div class="action-group">
               <button type="button" id="set-ghost-btn" class="btn btn-ghost">👻 Set as Ghost Overlay</button>
-              <button type="button" id="export-json-btn" class="btn btn-ghost">Export JSON</button>
-              <button type="button" id="export-csv-btn" class="btn btn-ghost">Export CSV</button>
-              <button type="button" id="export-reps-btn" class="btn btn-ghost">Export reps CSV</button>
+              <button type="button" id="export-json-btn" class="btn btn-ghost" disabled>Export JSON</button>
+              <button type="button" id="export-csv-btn" class="btn btn-ghost" disabled>Export CSV</button>
+              <button type="button" id="export-reps-btn" class="btn btn-ghost" disabled>Export reps CSV</button>
             </div>
             <div class="action-group">
-              <button type="button" id="delete-session-btn" class="btn btn-danger">Delete Session</button>
+              <button type="button" id="delete-session-btn" class="btn btn-danger" aria-describedby="session-copy-scope" disabled>Delete session</button>
             </div>
           </div>
 
@@ -609,8 +613,8 @@
               <div class="privacy-banner">
                 <span class="privacy-icon">🛡</span>
                 <div>
-                  <strong>Local-Only Execution</strong>
-                  <p>Inference occurs entirely inside your browser's WebAssembly sandbox. Video frames are never uploaded to any server or cloud service. The MediaPipe library does send anonymous performance and usage metrics to Google.</p>
+                  <strong>On-device pose tracking</strong>
+                  <p>Camera frames and session data are processed in this browser. Starting tracking can download MediaPipe software from jsDelivr and model files from Google. This page blocks MediaPipe’s separate usage-reporting connection.</p>
                 </div>
               </div>
 
@@ -618,9 +622,11 @@
                 <div class="setting-info">
                   <span class="setting-name">Saved Motion Sessions</span>
                   <span class="setting-desc" id="storage-estimate-label">Calculating storage…</span>
+                  <span class="setting-desc">Telemetry and optional video are stored separately in this browser profile, not encrypted by the app. There is no timed expiry. New saves can replace older sessions (up to 20, or fewer if storage is full). Deleting a session also deletes its linked video. Clearing site data removes both.</span>
+                  <span class="setting-desc" id="privacy-action-status" role="status"></span>
                 </div>
                 <div class="button-group">
-                  <button type="button" id="clear-all-sessions-btn" class="btn btn-danger">Clear All Data</button>
+                  <button type="button" id="clear-all-sessions-btn" class="btn btn-danger">Delete all sessions and videos</button>
                 </div>
               </div>
 
@@ -639,7 +645,7 @@
       <footer class="footnote">
         <div>
           <span class="footnote-mark" aria-hidden="true">✳</span>
-          <strong>PRIVATE BY DESIGN</strong> — Camera frames processed locally. No recording or video upload.
+          <strong>ON-DEVICE PROCESSING</strong> — Nothing is recorded until you select Record session. Camera video is optional.
         </div>
         <div>Experimental visuals and angles; not a clinical assessment or a validated measure of exercise form.</div>
       </footer>

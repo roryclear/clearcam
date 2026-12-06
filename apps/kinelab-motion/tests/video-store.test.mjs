@@ -54,3 +54,31 @@ test('VideoStore clears all saved videos', async () => {
 test('defaultVideoStore singleton is exported and operational', async () => {
   assert.ok(defaultVideoStore instanceof VideoStore);
 });
+
+test('VideoStore does not report a video saved when IndexedDB aborts after put succeeds', async () => {
+  const store = new VideoStore({ useMemoryFallback: true });
+  store.useMemoryFallback = false;
+  store._getDB = async () => ({
+    transaction() {
+      const request = {};
+      const tx = { objectStore: () => ({ put: () => request }) };
+      queueMicrotask(() => {
+        request.onsuccess?.();
+        tx.error = new DOMException('Test quota failure', 'QuotaExceededError');
+        tx.onabort?.();
+      });
+      return tx;
+    },
+  });
+  assert.equal(await store.saveVideo('quota-test', new Blob(['synthetic'])), false);
+  assert.equal(store.memoryStore.size, 0);
+});
+
+test('VideoStore reports a failed delete so the user can retry', async () => {
+  const store = new VideoStore({ useMemoryFallback: true });
+  store.useMemoryFallback = false;
+  store._getDB = async () => ({
+    transaction() { throw new DOMException('Test denied transaction', 'InvalidStateError'); },
+  });
+  assert.equal(await store.deleteVideo('retry-test'), false);
+});

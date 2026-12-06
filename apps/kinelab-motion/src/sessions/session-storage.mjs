@@ -144,9 +144,11 @@ export class SessionStorage {
   deleteSession(id) {
     if (!this.storage || !id) return false;
     try {
-      const index = this.getIndex().filter(s => s.id !== id);
-      this.storage.setItem(SESSIONS_INDEX_KEY, JSON.stringify(index));
+      const index = JSON.parse(this.storage.getItem(SESSIONS_INDEX_KEY) ?? '[]');
       this.storage.removeItem(`${SESSION_DATA_PREFIX}${id}`);
+      const remaining = index.filter(s => s.id !== id);
+      if (remaining.length === 0) this.storage.removeItem(SESSIONS_INDEX_KEY);
+      else if (remaining.length !== index.length) this.storage.setItem(SESSIONS_INDEX_KEY, JSON.stringify(remaining));
       return true;
     } catch {
       return false;
@@ -154,15 +156,17 @@ export class SessionStorage {
   }
 
   clearAll() {
-    if (!this.storage) return;
+    if (!this.storage) return false;
     try {
-      const index = this.getIndex();
-      for (const item of index) {
-        this.storage.removeItem(`${SESSION_DATA_PREFIX}${item.id}`);
+      // Include data keys left behind by a partial write from an older build.
+      for (let i = this.storage.length - 1; i >= 0; i--) {
+        const key = this.storage.key(i);
+        if (key?.startsWith(SESSION_DATA_PREFIX)) this.storage.removeItem(key);
       }
       this.storage.removeItem(SESSIONS_INDEX_KEY);
-    } catch (err) {
-      console.warn('Failed to clear sessions:', err);
+      return true;
+    } catch {
+      return false;
     }
   }
 

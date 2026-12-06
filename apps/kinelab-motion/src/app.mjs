@@ -62,6 +62,8 @@ const nodes = {
   stopBtn: el('stop-button'),
   flipBtn: el('switch-button'),
   recordBtn: el('record-button'),
+  includeVideo: el('include-video'),
+  recordingKind: el('recording-kind'),
   recIndicator: el('recording-indicator'),
   recTimer: el('rec-timer'),
   captureLabel: el('capture-label'),
@@ -229,6 +231,9 @@ const appState = {
   recStartTime: 0,
   recTimerInterval: 0,
   stoppingRecording: null,
+  videoRequested: false,
+  deletingSessions: false,
+  ghostSessionId: null,
   fallbackSessionToken: null, // camera session whose faster-model fallback is loading
   lastUiAt: -Infinity, // DOM telemetry is throttled; pose math still runs every frame
   lastView: null,
@@ -820,11 +825,16 @@ function switchToFallbackModel(reason, nextModel = 'full') {
 }
 
 // Camera Lifecycle
+function syncRecordingControls() {
+  nodes.recordBtn.disabled = !appState.active || Boolean(appState.stoppingRecording) || appState.deletingSessions;
+  nodes.includeVideo.disabled = nodes.recordBtn.disabled || recorder.isRecording;
+}
+
 function setLiveUI(isLive) {
   nodes.startBtn.disabled = isLive || appState.starting;
   nodes.stopBtn.disabled = !isLive && !appState.starting;
   nodes.flipBtn.disabled = !isLive;
-  nodes.recordBtn.disabled = !isLive;
+  syncRecordingControls();
   nodes.modelChoice.disabled = isLive || appState.starting;
   nodes.captureLabel.classList.toggle('is-live', isLive);
   nodes.captureLabel.lastElementChild.textContent = isLive ? 'LIVE' : (appState.starting ? 'STARTING' : 'OFFLINE');
@@ -844,6 +854,7 @@ function clearMetricsUI() {
 function stopCamera() {
   appState.sessionToken++;
   appState.active = false;
+  nodes.includeVideo.checked = false;
   appState.starting = false;
   appState.streamEvents?.abort();
   appState.streamEvents = null;
@@ -1033,14 +1044,19 @@ function rawJointAngles(rawResult, video, cfg, view, now) {
 }
 
 function startRecording() {
-  rawKinematicFilter.reset();
   // Wait for the previous recording to finish saving; otherwise its pending stop
   // would swallow the stop request for the new recording.
-  if (!appState.active || appState.stoppingRecording || recorder.isRecording) return;
+  if (!appState.active || appState.stoppingRecording || appState.deletingSessions || recorder.isRecording) return;
+  rawKinematicFilter.reset();
   const cfg = settings.get();
-  recorder.start({ exerciseId: cfg.exercise.activeExercise, mediaStream: appState.stream });
+  const includeVideo = nodes.includeVideo.checked;
+  nodes.includeVideo.checked = false; // a new opt-in is required for the next recording
+  appState.videoRequested = includeVideo;
+  recorder.start({ exerciseId: cfg.exercise.activeExercise, mediaStream: appState.stream, includeVideo });
+  syncRecordingControls();
   nodes.recordBtn.classList.add('is-recording');
   nodes.recordBtn.querySelector('span:last-child').textContent = 'Stop REC';
+  nodes.recordingKind.textContent = recorder.isRecordingVideo ? 'REC · VIDEO + TELEMETRY' : 'REC · TELEMETRY';
   nodes.recIndicator.hidden = false;
 
   appState.recStartTime = performance.now();
@@ -1052,24 +1068,26 @@ function startRecording() {
     nodes.recTimer.textContent = `${m}:${s}`;
   }, 500);
 
-  announce('Session recording started. Video and joint telemetry storing locally.');
+  announce(recorder.isRecordingVideo ? 'Recording telemetry and camera video locally (no audio).'
+    : includeVideo ? 'Camera video is not available. Recording telemetry only.'
+      : 'Recording telemetry only. No camera video.');
 }
 
 function stopRecording() {
   if (appState.stoppingRecording) return appState.stoppingRecording;
-  nodes.recordBtn.disabled = true;
-  appState.stoppingRecording = finishRecording().finally(() => {
+  appState.stoppingRecording = finishRecording(appState.videoRequested).finally(() => {
     appState.stoppingRecording = null;
-    nodes.recordBtn.disabled = !appState.active;
+    syncRecordingControls();
   });
+  syncRecordingControls();
   return appState.stoppingRecording;
 }
 
-async function finishRecording() {
+async function finishRecording(videoRequested) {
   clearInterval(appState.recTimerInterval);
   nodes.recIndicator.hidden = true;
   nodes.recordBtn.classList.remove('is-recording');
-  nodes.recordBtn.querySelector('span:last-child').textContent = 'Record';
+  nodes.recordBtn.querySelector('span:last-child').textContent = 'Record session';
 
   const sessionData = await recorder.stop();
   if (!sessionData || sessionData.frameCount === 0) {
@@ -1077,20 +1095,32 @@ async function finishRecording() {
     return;
   }
 
-  const saved = storage.saveSession(sessionData, {
-    onEvict: id => { videoStore.deleteVideo(id); },
-    compact: stripRawAngles,
-  });
+  const { videoBlob, ...telemetry } = sessionData;
+  const videoSaved = Boolean(videoBlob && await videoStore.saveVideo(telemetry.id, videoBlob));
+  telemetry.hasVideo = videoSaved;
+  telemetry.videoMimeType = videoSaved ? videoBlob.type : null;
+  const evicted = [];
+  let saved = false;
+  try {
+    saved = storage.saveSession(telemetry, { onEvict: id => evicted.push(id), compact: stripRawAngles });
+  } catch {
+    // Storage can be restricted as well as full.
+  }
   if (!saved) {
-    announce('Session could not be saved: browser storage is full. Delete older sessions or record a shorter clip.', true);
+    const cleanupFailed = videoSaved && !(await videoStore.deleteVideo(telemetry.id));
+    announce(cleanupFailed
+      ? 'Session could not be saved, and its video could not be removed. Use Settings → Privacy to delete all sessions and videos.'
+      : 'Session could not be saved. Check browser storage access or free space and try a shorter recording.', true);
     return;
   }
-  if (sessionData.hasVideo && sessionData.videoBlob) {
-    await videoStore.saveVideo(sessionData.id, sessionData.videoBlob);
-  }
-  updateSessionsList();
-  announce(`Session recorded: ${sessionData.frameCount} frames, ${sessionData.finalReps} reps saved.`);
-  await loadSessionForPlayback(sessionData.id);
+  if (evicted.length) forgetSessionReferences(new Set(evicted));
+  const evictedVideosRemoved = (await Promise.all(evicted.map(id => videoStore.deleteVideo(id)))).every(Boolean);
+  await loadSessionForPlayback(telemetry.id);
+  const outcome = videoSaved ? `Telemetry and camera video saved (${videoBlob.type || 'format not reported'}, no audio).`
+    : videoRequested ? 'Telemetry saved. Camera video could not be saved. Check browser video support or storage and try again.'
+      : 'Telemetry saved. No camera video recorded.';
+  announce(evictedVideosRemoved ? outcome : `${outcome} Some older videos could not be removed. Retry under Settings → Privacy.`,
+    (videoRequested && !videoSaved) || !evictedVideosRemoved);
 }
 
 function fillSelect(select, items, placeholder = null) {
@@ -1128,7 +1158,7 @@ function updateSessionsList() {
   }
 
   if (index.length === 0) {
-    nodes.savedSessionsList.innerHTML = '<div style="color: #6d7d93; font-size: 11px; padding: 10px;">No saved sessions yet. Click "Record" during a movement to save a session.</div>';
+    nodes.savedSessionsList.innerHTML = '<div style="color: #6d7d93; font-size: 11px; padding: 10px;">No saved sessions yet. Select Record session to save movement telemetry.</div>';
     return;
   }
 
@@ -1145,7 +1175,15 @@ function updateSessionsList() {
     const meta = document.createElement('span');
     meta.className = 'session-meta';
     const durSec = (item.durationMs / 1000).toFixed(1);
-    meta.textContent = `${durSec}s · ${item.frameCount} frames ${item.hasVideo ? '📹 Video' : ''}`;
+    const label = `${durSec}s · ${item.frameCount} frames · Telemetry`;
+    meta.textContent = item.hasVideo ? `${label} · Checking video…` : `${label} only`;
+    if (item.hasVideo) {
+      // The index describes what was saved; a later partial delete or browser
+      // eviction can remove the blob independently.
+      void videoStore.hasVideo(item.id).then(available => {
+        meta.textContent = `${label} · ${available ? 'Video saved' : 'Video unavailable'}`;
+      });
+    }
 
     info.append(title, meta);
 
@@ -1163,6 +1201,7 @@ function updateSessionsList() {
 function releaseReplayVideo() {
   const src = nodes.replayVideo.getAttribute('src');
   if (src && src.startsWith('blob:')) URL.revokeObjectURL(src);
+  nodes.replayVideo.onloadedmetadata = null;
   // Assigning '' would resolve to the page URL and make the video element fetch it.
   nodes.replayVideo.removeAttribute('src');
   nodes.replayVideo.load();
@@ -1176,9 +1215,13 @@ function resetReplayView(title) {
   releaseReplayVideo();
   nodes.replayVideo.hidden = true;
   nodes.replayNoVideo.hidden = false;
+  nodes.timelineScrubber.max = '0';
+  nodes.timelineScrubber.value = '0';
+  nodes.timelineTime.textContent = '00:00.0 / 00:00.0';
   replayOverlay.clear();
   nodes.activeSessionTitle.textContent = title;
   if (nodes.workoutResultsCard) {
+    nodes.resExerciseTag.textContent = 'SESSION RESULTS';
     nodes.resRepCount.textContent = '--';
     nodes.resDuration.textContent = '--:--';
     nodes.resPeakAngle.textContent = '--°';
@@ -1188,11 +1231,35 @@ function resetReplayView(title) {
     if (nodes.resAvgRom) {
       nodes.resAvgRom.textContent = '--';
       nodes.resTempo.textContent = '--';
+      nodes.resTempoLabel.textContent = 'TEMPO';
       nodes.resQuality.textContent = '--';
     }
   }
   chart.render({ frames: [] });
+  if (!appState.active) renderReplayTelemetry({ angles: {}, landmarks: null });
+  syncSessionControls();
   updateSessionsList();
+}
+
+function syncSessionControls() {
+  const disabled = !appState.currentSessionViewing || appState.deletingSessions;
+  const controls = [nodes.deleteSessionBtn, nodes.exportJsonBtn, nodes.exportCsvBtn, nodes.exportRepsBtn,
+    nodes.setGhostBtn, nodes.playPauseBtn, nodes.stepBackBtn, nodes.stepFwdBtn, nodes.timelineScrubber];
+  for (const control of controls) {
+    if (control) control.disabled = disabled;
+  }
+  nodes.clearAllSessionsBtn.disabled = appState.deletingSessions;
+}
+
+function forgetSessionReferences(ids = null) {
+  if (!ids || ids.has(appState.ghostSessionId)) {
+    overlay.setGhostPose(null);
+    appState.ghostSessionId = null;
+  }
+  const result = el('compare-result');
+  if (result) result.textContent = '';
+  if (!ids || ids.has(appState.currentSessionViewing?.id)) resetReplayView('No session selected.');
+  else updateSessionsList();
 }
 
 function renderRepResults(reps, profile) {
@@ -1216,11 +1283,17 @@ function renderRepResults(reps, profile) {
 }
 
 async function loadSessionForPlayback(sessionId) {
+  if (appState.deletingSessions) return;
   const fullSession = storage.getSession(sessionId);
   if (!fullSession) return;
 
   appState.currentSessionViewing = fullSession;
+  player.detachVideoElement();
+  releaseReplayVideo();
+  nodes.replayVideo.hidden = true;
+  nodes.replayNoVideo.hidden = true;
   player.loadSession(fullSession);
+  syncSessionControls();
   nodes.activeSessionTitle.textContent = `${fullSession.exerciseId.toUpperCase()} · ${fullSession.frameCount} frames`;
   nodes.timelineScrubber.max = String(Math.max(0, fullSession.frameCount - 1));
   nodes.timelineScrubber.value = '0';
@@ -1290,9 +1363,8 @@ async function loadSessionForPlayback(sessionId) {
   }
 
   // Load video if present in videoStore
-  const videoBlob = await videoStore.getVideo(sessionId);
-  if (appState.currentSessionViewing?.id !== sessionId) return; // a newer load started meanwhile
-  releaseReplayVideo();
+  const videoBlob = fullSession.hasVideo ? await videoStore.getVideo(sessionId) : null;
+  if (appState.deletingSessions || appState.currentSessionViewing !== fullSession) return;
   if (videoBlob) {
     nodes.replayVideo.src = URL.createObjectURL(videoBlob);
     nodes.replayVideo.hidden = false;
@@ -1362,7 +1434,7 @@ player.subscribe((frame, isPlaying) => {
 nodes.startBtn.addEventListener('click', startCamera);
 nodes.stopBtn.addEventListener('click', () => {
   stopCamera();
-  announce('Camera stopped. Frames and tracks cleared from memory.');
+  announce(appState.stoppingRecording ? 'Camera stopped. Finishing the recording…' : 'Camera stopped.');
 });
 nodes.flipBtn.addEventListener('click', () => {
   const cfg = settings.get();
@@ -1511,8 +1583,9 @@ nodes.exportCsvBtn.addEventListener('click', () => {
 
 nodes.setGhostBtn.addEventListener('click', () => {
   const curFrame = player.getCurrentFrame();
-  if (curFrame?.landmarks) {
+  if (appState.currentSessionViewing && curFrame?.landmarks) {
     overlay.setGhostPose(curFrame.landmarks);
+    appState.ghostSessionId = appState.currentSessionViewing.id;
     settings.update({ overlays: { showGhost: true } });
     nodes.cfgOverlayGhost.checked = true;
     announce('Selected frame set as ghost reference skeleton overlay.');
@@ -1528,17 +1601,43 @@ if (nodes.sessionSelectTop) {
 }
 
 nodes.deleteSessionBtn.addEventListener('click', async () => {
-  if (!appState.currentSessionViewing) return;
-  const id = appState.currentSessionViewing.id;
-  storage.deleteSession(id);
-  await videoStore.deleteVideo(id);
-  resetReplayView('Session deleted.');
-  announce('Session deleted from local storage.');
+  const session = appState.currentSessionViewing;
+  if (!session) return;
+  await withSessionDeletion(async () => {
+    // Keep the session indexed if IndexedDB fails so Delete can be retried.
+    if (!(await videoStore.deleteVideo(session.id))) {
+      announce('Camera video could not be deleted. The session was kept so you can retry Delete session.', true);
+      return;
+    }
+    const removed = storage.deleteSession(session.id);
+    forgetSessionReferences(new Set([session.id]));
+    announce(removed ? 'Session deleted from this browser. Downloaded copies were not removed.'
+      : 'Session data could not be fully deleted. Retry under Settings → Privacy.', !removed);
+  });
 });
+
+async function withSessionDeletion(remove, report = announce) {
+  if (appState.deletingSessions) return;
+  if (recorder.isRecording || appState.stoppingRecording) {
+    report('Finish saving the recording before deleting sessions.', true);
+    return;
+  }
+  appState.deletingSessions = true;
+  syncRecordingControls();
+  syncSessionControls();
+  try {
+    await remove();
+  } finally {
+    appState.deletingSessions = false;
+    syncRecordingControls();
+    syncSessionControls();
+  }
+}
 
 // Settings Modal Listeners
 nodes.openSettingsBtn.addEventListener('click', () => {
   populateSettingsForm();
+  el('privacy-action-status').textContent = '';
   nodes.settingsDialog.showModal();
 });
 
@@ -1597,7 +1696,7 @@ function populateSettingsForm() {
 
   const usage = storage.getStorageEstimate();
   const kb = Math.round(usage.bytes / 1024);
-  nodes.storageEstimateLabel.textContent = `${usage.count} sessions stored (~${kb} KB locally)`;
+  nodes.storageEstimateLabel.textContent = `${usage.count} sessions · ~${kb} KB of telemetry (excludes video)`;
 }
 
 /**
@@ -1701,11 +1800,21 @@ nodes.resetDefaultsBtn.addEventListener('click', () => {
 });
 
 nodes.clearAllSessionsBtn.addEventListener('click', async () => {
-  storage.clearAll();
-  await videoStore.clearAll();
-  resetReplayView('No session loaded.');
-  populateSettingsForm();
-  announce('All local sessions and stored videos cleared.');
+  const report = (message, error = false) => {
+    el('privacy-action-status').textContent = message;
+    announce(message, error);
+  };
+  await withSessionDeletion(async () => {
+    if (!(await videoStore.clearAll())) {
+      report('Stored videos could not be cleared. Sessions were kept so you can retry.', true);
+      return;
+    }
+    const removed = storage.clearAll();
+    forgetSessionReferences();
+    populateSettingsForm();
+    report(removed ? 'All local sessions and videos cleared. Downloaded copies were not removed.'
+      : 'Videos were cleared, but some session data could not be removed. Retry here or clear this site’s browser data.', !removed);
+  }, report);
 });
 
 window.addEventListener('pagehide', stopCamera);
@@ -1714,7 +1823,9 @@ window.addEventListener('beforeunload', stopCamera);
 // Initialize application on load
 bindSettingsInputs();
 clearMetricsUI();
+nodes.includeVideo.checked = false;
 setLiveUI(false);
 updateSessionsList();
+syncSessionControls();
 applySettingsToUI();
 switchExercise(settings.get().exercise.activeExercise);

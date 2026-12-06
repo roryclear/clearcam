@@ -157,6 +157,8 @@ async function configureSmoke() {
       observations.push({ case: 'retry-and-flip', state: state(), size, facing: requests.slice(2, 4).map(r => r.facing), oldTrack: 'ended', oldModelCloseCount: models[0].closes, overlayPainted: painted() });
 
       const beforeRecord = models[1].calls;
+      // PT 13 made raw-video authorization separate from the Record action.
+      el('include-video')?.click();
       record.click();
       await until(() => models[1].calls >= beforeRecord + 12, 'recording did not receive inference frames');
       stop.click(); // finalize active recording using the normal camera Stop path

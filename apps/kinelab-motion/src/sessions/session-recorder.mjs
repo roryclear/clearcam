@@ -26,8 +26,8 @@ export class SessionRecorder {
       return 'video/webm';
     }
     const candidates = [
-      'video/webm;codecs=vp9,opus',
-      'video/webm;codecs=vp8,opus',
+      'video/webm;codecs=vp9',
+      'video/webm;codecs=vp8',
       'video/webm',
       'video/mp4;codecs=avc1',
       'video/mp4',
@@ -40,7 +40,7 @@ export class SessionRecorder {
     return '';
   }
 
-  start({ exerciseId = 'free', mediaStream = null } = {}) {
+  start({ exerciseId = 'free', mediaStream = null, includeVideo = false } = {}) {
     this.isRecording = true;
     this.sessionId = `session_${Date.now()}`;
     this.startTimeMs = performance.now();
@@ -49,10 +49,9 @@ export class SessionRecorder {
     this.videoChunks = [];
     this.videoMimeType = null;
 
-    if (mediaStream && this.MediaRecorderClass) {
+    if (includeVideo === true && mediaStream && this.MediaRecorderClass) {
       try {
         const mimeType = this._pickMimeType();
-        this.videoMimeType = mimeType || 'video/webm';
         const options = mimeType ? { mimeType } : {};
         this.mediaRecorder = new this.MediaRecorderClass(mediaStream, options);
 
@@ -63,6 +62,7 @@ export class SessionRecorder {
         };
 
         this.mediaRecorder.start(250); // Timeslice chunks every 250ms
+        this.videoMimeType = this.mediaRecorder.mimeType || mimeType || null;
         this.isRecordingVideo = true;
       } catch (err) {
         console.warn('[SessionRecorder] MediaRecorder initialization failed, falling back to telemetry-only:', err);
@@ -131,7 +131,7 @@ export class SessionRecorder {
     const totalDurationMs = this.frames.length > 0 ? this.frames[this.frames.length - 1].timeMs : 0;
     const finalReps = this.frames.length > 0 ? this.frames[this.frames.length - 1].reps : 0;
 
-    return {
+    const session = {
       id: this.sessionId,
       recordedAt: new Date().toISOString(),
       exerciseId: this.exerciseId,
@@ -141,44 +141,43 @@ export class SessionRecorder {
       frames: this.frames,
       hasVideo: Boolean(videoBlob && videoBlob.size > 0),
       videoBlob: videoBlob,
-      videoMimeType: this.videoMimeType,
+      videoMimeType: videoBlob?.type || null,
     };
+    this.frames = [];
+    this.videoChunks = [];
+    this.videoMimeType = null;
+    return session;
   }
 
   stop() {
     if (!this.isRecording) return null;
     this.isRecording = false;
 
-    // Synchronous path when no video was recorded (preserves backwards compatibility)
-    if (!this.mediaRecorder || this.mediaRecorder.state === 'inactive') {
-      // The recorder may already have stopped on its own (e.g. the camera track ended);
-      // keep whatever video chunks it delivered instead of discarding them.
-      const videoBlob = this.videoChunks.length > 0
-        ? new Blob(this.videoChunks, { type: this.videoMimeType || 'video/webm' })
+    const media = this.mediaRecorder;
+    const finish = (keepVideo = true) => {
+      if (media) {
+        media.ondataavailable = null;
+        media.onstop = null;
+      }
+      const firstChunk = this.videoChunks[0];
+      const videoBlob = keepVideo && firstChunk
+        ? new Blob(this.videoChunks, { type: firstChunk.type || media?.mimeType || this.videoMimeType || '' })
         : null;
       this.isRecordingVideo = false;
       this.mediaRecorder = null;
       return this._buildSessionData(videoBlob);
-    }
+    };
+
+    // Keep any chunks already delivered if the camera ended before Stop.
+    if (!media || media.state === 'inactive') return finish();
 
     // Asynchronous path when finalizing video recording
     return new Promise((resolve) => {
       try {
-        this.mediaRecorder.onstop = () => {
-          let videoBlob = null;
-          if (this.videoChunks.length > 0) {
-            videoBlob = new Blob(this.videoChunks, { type: this.videoMimeType || 'video/webm' });
-          }
-          this.isRecordingVideo = false;
-          this.mediaRecorder = null;
-          resolve(this._buildSessionData(videoBlob));
-        };
-        this.mediaRecorder.stop();
-      } catch (err) {
-        console.warn('[SessionRecorder] Error finalizing video recording:', err);
-        this.isRecordingVideo = false;
-        this.mediaRecorder = null;
-        resolve(this._buildSessionData(null));
+        media.onstop = () => resolve(finish());
+        media.stop();
+      } catch {
+        resolve(finish(false));
       }
     });
   }

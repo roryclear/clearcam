@@ -35,13 +35,23 @@ class MockMediaRecorder {
   }
 }
 
-test('SessionRecorder captures video chunks when mediaStream and MediaRecorder are present', async () => {
+test('SessionRecorder does not capture video just because a camera stream is available', async () => {
+  const recorder = new SessionRecorder({ MediaRecorderClass: MockMediaRecorder });
+  recorder.start({ mediaStream: new MockMediaStream() });
+  assert.equal(recorder.isRecordingVideo, false);
+  recorder.recordFrame({ angles: { leftKnee: 120 } });
+  const session = await recorder.stop();
+  assert.equal(session.videoBlob, null);
+  assert.equal(session.frameCount, 1);
+});
+
+test('SessionRecorder captures video chunks only on explicit opt-in', async () => {
   const recorder = new SessionRecorder({
     MediaRecorderClass: MockMediaRecorder,
   });
 
   const stream = new MockMediaStream();
-  recorder.start({ exerciseId: 'squat', mediaStream: stream });
+  recorder.start({ exerciseId: 'squat', mediaStream: stream, includeVideo: true });
 
   assert.equal(recorder.isRecording, true);
   assert.equal(recorder.isRecordingVideo, true);
@@ -60,6 +70,14 @@ test('SessionRecorder captures video chunks when mediaStream and MediaRecorder a
   assert.ok(session.videoBlob instanceof Blob);
   assert.ok(session.videoMimeType.includes('webm'));
   assert.equal(session.frameCount, 1);
+});
+
+test('SessionRecorder releases its own copy of recorded video after finalization', async () => {
+  const recorder = new SessionRecorder({ MediaRecorderClass: MockMediaRecorder });
+  recorder.start({ mediaStream: new MockMediaStream(), includeVideo: true });
+  const saved = await recorder.stop();
+  assert.ok(saved.videoBlob.size > 0);
+  assert.deepEqual(recorder.videoChunks, []);
 });
 
 test('SessionRecorder falls back cleanly to telemetry-only when mediaStream is omitted', async () => {

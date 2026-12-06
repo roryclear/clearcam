@@ -13,6 +13,8 @@ class MockStorage {
   setItem(key, val) { this.store.set(key, String(val)); }
   removeItem(key) { this.store.delete(key); }
   clear() { this.store.clear(); }
+  get length() { return this.store.size; }
+  key(index) { return [...this.store.keys()][index] ?? null; }
 }
 
 test('SessionRecorder records frames and generates valid session object', () => {
@@ -85,6 +87,32 @@ test('SessionStorage saves, lists, retrieves, and deletes sessions', () => {
   const deleted = manager.deleteSession('test_session_1');
   assert.equal(deleted, true);
   assert.equal(manager.getIndex().length, 0);
+});
+
+test('SessionStorage leaves a retryable index entry when session data cannot be removed', () => {
+  class FailingStorage extends MockStorage {
+    removeItem(key) {
+      if (key.endsWith('retry-test')) throw new DOMException('Test denied removal', 'SecurityError');
+      super.removeItem(key);
+    }
+  }
+  const manager = new SessionStorage({ storage: new FailingStorage() });
+  assert.equal(manager.saveSession({ id: 'retry-test', frames: [] }), true);
+  assert.equal(manager.deleteSession('retry-test'), false);
+  assert.equal(manager.getIndex()[0]?.id, 'retry-test');
+});
+
+test('SessionStorage clears residual unindexed sessions without touching settings', () => {
+  const storage = new MockStorage();
+  const manager = new SessionStorage({ storage });
+  manager.saveSession({ id: 'indexed-test' });
+  storage.setItem('kinelab_session_data_residual-test', '{}');
+  storage.setItem('test_settings', '{}');
+  assert.equal(manager.clearAll(), true);
+  assert.equal(manager.getSession('indexed-test'), null);
+  assert.equal(manager.getSession('residual-test'), null);
+  assert.deepEqual(manager.getIndex(), []);
+  assert.equal(storage.getItem('test_settings'), '{}');
 });
 
 test('exportToCSV and exportToJSON format telemetry accurately', () => {

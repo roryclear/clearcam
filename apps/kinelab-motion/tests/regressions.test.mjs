@@ -127,7 +127,7 @@ test('SessionRecorder keeps video chunks when the MediaRecorder already stopped 
   }
   FakeRecorder.isTypeSupported = () => true;
   const recorder = new SessionRecorder({ MediaRecorderClass: FakeRecorder });
-  recorder.start({ exerciseId: 'squat', mediaStream: {} });
+  recorder.start({ exerciseId: 'squat', mediaStream: {}, includeVideo: true });
   recorder.mediaRecorder.ondataavailable({ data: new Blob(['abc']) });
   recorder.mediaRecorder.state = 'inactive'; // camera track ended -> recorder auto-stopped
   recorder.recordFrame({ landmarks: null, angles: {}, timestampMs: performance.now() });
