@@ -41,7 +41,7 @@ import { defaultSettingsManager } from './settings/settings-manager.mjs';
 import { SessionRecorder } from './sessions/session-recorder.mjs';
 import { defaultSessionStorage } from './sessions/session-storage.mjs';
 import { TimelinePlayer } from './sessions/timeline-player.mjs';
-import { ChartRenderer } from './sessions/chart-renderer.mjs';
+import { ChartRenderer, LiveAngleHistory } from './sessions/chart-renderer.mjs';
 import { exportToCSV, exportToJSON, exportRepsToCSV, downloadFile } from './sessions/export-helpers.mjs';
 import { RepTracker, analyzeReps, summarizeSession, profileFor, countedReps } from './exercises/rep-analysis.mjs';
 import { offlineSessionFrames, stripRawAngles } from './sessions/offline-analysis.mjs';
@@ -68,8 +68,11 @@ const nodes = {
   recIndicator: el('recording-indicator'),
   recTimer: el('rec-timer'),
   captureLabel: el('capture-label'),
-  trackingPill: el('tracking-pill'),
+  trackingGuidance: el('tracking-guidance'),
   message: el('app-message'),
+  liveGraph: el('live-motion-chart'),
+  liveJoint: el('live-motion-joint'),
+  liveValue: el('live-motion-value'),
 
   // HUD
   hudState: el('hud-state'),
@@ -217,12 +220,17 @@ const storage = defaultSessionStorage;
 const videoStore = defaultVideoStore;
 const player = new TimelinePlayer();
 const chart = new ChartRenderer(nodes.chartCanvas);
+const liveChart = new ChartRenderer(nodes.liveGraph);
+const liveHistory = new LiveAngleHistory();
+const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 const audio = defaultAudioSynthesizer;
 
 // Application State
 const appState = {
   stream: null,
   streamEvents: null,
+  cameraFacing: null,
+  previewMirrored: false,
   active: false,
   starting: false,
   sessionToken: 0,
@@ -263,17 +271,78 @@ const normalizeExerciseId = id => String(id || '').replace(/-/g, '_');
 const UI_INTERVAL_MS = 80; // ~12 Hz is plenty for numbers; avoids rebuilding DOM at inference rate
 
 let lastSubjectAt = -Infinity;
+let previewRatio = null;
+let graphMeasurement = null;
+let lastGraphDraw = -Infinity;
+let graphHasHistory = false;
 
 function updateAutoFrame(bounds, now, video) {
-  const mirrored = video.style.transform === 'scaleX(-1)';
   const aspect = nodes.stage.clientWidth / nodes.stage.clientHeight;
-  const transform = followTransform(bounds, video.videoWidth / video.videoHeight, aspect, mirrored);
+  const transform = followTransform(bounds, video.videoWidth / video.videoHeight, aspect, appState.previewMirrored);
   if (transform) {
     lastSubjectAt = now;
-    nodes.followLayer.style.transform = transform;
+    if (nodes.followLayer.style.transform !== transform) nodes.followLayer.style.transform = transform;
   } else if (now - lastSubjectAt > 650) {
     nodes.followLayer.style.transform = '';
   }
+}
+
+function updatePreviewScale() {
+  const { videoWidth, videoHeight } = nodes.video;
+  previewRatio = videoWidth && videoHeight
+    ? Math.min(nodes.stage.clientWidth / videoWidth, nodes.stage.clientHeight / videoHeight) : null;
+}
+
+function syncPreviewSize() {
+  const { videoWidth, videoHeight } = nodes.video;
+  if (!videoWidth || !videoHeight) return;
+  nodes.stage.style.aspectRatio = `${videoWidth} / ${videoHeight}`;
+  if (nodes.canvas.width !== videoWidth) nodes.canvas.width = videoWidth;
+  if (nodes.canvas.height !== videoHeight) nodes.canvas.height = videoHeight;
+  updatePreviewScale();
+}
+
+function syncPreviewMirror(cfg) {
+  const mirrored = cfg.camera.mirroring === 'on' ||
+    (cfg.camera.mirroring === 'auto' && appState.cameraFacing === 'user');
+  if (appState.previewMirrored !== mirrored) {
+    nodes.followLayer.style.transform = '';
+    overlay.clear();
+  }
+  appState.previewMirrored = mirrored;
+  nodes.video.style.transform = mirrored ? 'scaleX(-1)' : 'none';
+}
+
+function renderLiveGraph(now = performance.now()) {
+  const key = nodes.liveJoint.value || 'leftKnee';
+  const label = ANGLE_DEFINITIONS.find(def => def.key === key);
+  const value = graphMeasurement?.angles?.[key];
+  const reason = measurementReasonText(graphMeasurement?.joints[key]?.reason);
+  const source = angleSpaceLabel(graphMeasurement?.sources?.[key], graphMeasurement?.yawAdjusted2D && SAGITTAL_ANGLE_KEYS.includes(key));
+  const reading = !appState.active ? 'Waiting for camera.' : Number.isFinite(value)
+    ? `${formatAngle(key, value)}${source ? ` · ${source}` : ''}`
+    : `Reading unavailable${reason ? ` · ${reason}` : ''}`;
+  const text = appState.active && label ? `${angleLabel(label)}: ${reading}` : reading;
+  if (nodes.liveValue.textContent !== text) nodes.liveValue.textContent = text;
+  const { clientWidth, clientHeight } = nodes.liveGraph;
+  if (!(clientWidth > 70 && clientHeight > 40)) return;
+  const pixelRatio = window.devicePixelRatio || 1;
+  const width = Math.round(clientWidth * pixelRatio), height = Math.round(clientHeight * pixelRatio);
+  if (nodes.liveGraph.width !== width) nodes.liveGraph.width = width;
+  if (nodes.liveGraph.height !== height) nodes.liveGraph.height = height;
+  liveChart.ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  const windowEndMs = Math.max(now, graphMeasurement?.context.timeMs ?? 0);
+  const frames = liveHistory.recent(windowEndMs);
+  graphHasHistory = frames.length > 0;
+  liveChart.render({ frames, jointKey: key,
+    windowEndMs, angleConvention: getAngleConvention(), pixelRatio });
+  lastGraphDraw = now;
+}
+
+function clearLiveGraph() {
+  graphMeasurement = null;
+  liveHistory.clear();
+  renderLiveGraph();
 }
 
 // UI Angle Row Cache
@@ -313,6 +382,7 @@ function applyAngleConvention(convention) {
   const peak = appState.resultsPeak;
   if (peak && nodes.resPeakAngle) nodes.resPeakAngle.textContent = peak.deg !== null ? formatAngle(peak.joint, peak.deg) : '—';
   if (player.session && !player.isPlaying) player.notify();
+  renderLiveGraph();
 }
 
 /** Recorded [x, y, z, conf] landmarks → objects the reliability checks read. */
@@ -342,29 +412,17 @@ function announce(message, isError = false) {
 }
 
 function updateTrackingHUD(status, framing = null, reason = null) {
-  let text = status === 'good' ? 'Body visible · Tracking stable'
-    : status === 'partial' ? 'Partial body · Angles may be missing'
-    : status === 'lost' ? 'Move into frame · Full body needed'
-    : 'Waiting for camera';
-
-  let hudText = status === 'good' ? 'TRACKING' : status === 'partial' ? 'PARTIAL' : status === 'lost' ? 'NO POSE' : 'STANDBY';
-
-  if (framing && framing.status && framing.status !== 'optimal') {
-    text = framing.guidance;
-    if (status === 'good') {
-      hudText = 'ADJUST';
-    }
-  }
-
-  if (reason) {
-    text = measurementReasonText(reason);
-    hudText = reason === 'no-pose' ? 'NO POSE' : reason === 'recovering' ? 'RECOVERING' : 'PAUSED';
-  }
-
-  if (nodes.trackingPill.lastChild.textContent !== text) nodes.trackingPill.lastChild.textContent = text;
-  nodes.trackingPill.classList.toggle('is-good', !reason && status === 'good' && (!framing || framing.status === 'optimal'));
-  nodes.trackingPill.classList.toggle('is-warning', Boolean(reason) || status === 'partial' || status === 'lost' || Boolean(framing && framing.status !== 'optimal'));
-  nodes.hudState.textContent = hudText;
+  const adjust = framing?.status && framing.status !== 'optimal' ? framing.guidance : '';
+  const confidence = reason === 'recovering' || status === 'searching' ? 'checking'
+    : status === 'lost' || status === 'waiting' ? 'not available'
+    : reason || adjust || status === 'partial' ? 'limited' : 'usable';
+  const detail = measurementReasonText(reason) || adjust || (status === 'good' ? 'Body is visible.'
+    : status === 'partial' ? 'Part of the body is out of view. Some angles may be missing.'
+    : status === 'lost' ? 'Step into camera view.'
+    : status === 'searching' ? 'Looking for a pose.' : 'Waiting for camera.');
+  const heading = `Tracking confidence: ${confidence}`;
+  if (nodes.hudState.textContent !== heading) nodes.hudState.textContent = heading;
+  if (nodes.trackingGuidance.textContent !== detail) nodes.trackingGuidance.textContent = detail;
 }
 
 const ANGLE_MODES = ['auto', '3d', '2d'];
@@ -573,6 +631,8 @@ function switchExercise(exerciseId) {
   const cfg = settings.update({ exercise: { activeExercise: exerciseId } });
   resetRepLog(exerciseId);
   measurementGate.reset();
+  clearLiveGraph();
+  if (appState.active) updateTrackingHUD('searching');
   appState.setupProfile = cameraSetupProfile(exerciseId);
   resetCameraSetup(true);
   if (nodes.analysisMode.value !== exerciseId) nodes.analysisMode.value = exerciseId;
@@ -670,6 +730,9 @@ function frameLoop() {
     appState.lastFraming = null;
     publishMeasurement(measurementGate.update({ context }), 'lost');
   }
+  if (appState.lastMeasurement?.reason === 'stale-frame' && graphHasHistory && now - lastGraphDraw >= 200) {
+    renderLiveGraph(now);
+  }
 
   // 1. Decoupled 60/120 FPS High-Fluidity Overlay Rendering
   interpolator.setPrediction(cfg.overlays.predictiveOverlay ? OVERLAY_PREDICTION_MS : 0);
@@ -678,12 +741,10 @@ function frameLoop() {
     // No pose in view: clear the last skeleton instead of leaving it frozen on screen.
     overlay.render({ landmarks: null, measurement: appState.lastMeasurement }, {
       showGhost: cfg.overlays.showGhost,
-      mirrored: cfg.camera.mirroring === 'on' || (cfg.camera.mirroring === 'auto' && cfg.camera.facingMode === 'user'),
+      showFramingGuidance: false,
+      mirrored: appState.previewMirrored,
     });
   } else if (appState.lastMeasurement) {
-    const isMirrored = cfg.camera.mirroring === 'on' ||
-      (cfg.camera.mirroring === 'auto' && cfg.camera.facingMode === 'user');
-
     overlay.render({
       landmarks: renderedLandmarks,
       measurement: appState.lastMeasurement,
@@ -697,7 +758,10 @@ function frameLoop() {
       showMotionTrails: cfg.overlays.showMotionTrails,
       showDirection: cfg.overlays.showDirection,
       showGhost: cfg.overlays.showGhost,
-      mirrored: isMirrored,
+      showFramingGuidance: false,
+      mirrored: appState.previewMirrored,
+      reducedMotion: reducedMotion?.matches,
+      displayRatio: previewRatio,
       minVisibility: cfg.tracking.confidenceThreshold,
     });
   }
@@ -750,6 +814,8 @@ function publishMeasurement(measurement, quality, use3DSegments = false, rawAngl
   const before = appState.lastMeasurement;
   const { context, joints, angles, landmarks, worldLandmarks, sources, yawAdjusted2D } = measurement;
   appState.lastMeasurement = measurement;
+  graphMeasurement = measurement;
+  liveHistory.push(measurement);
   renderCameraSetup(measurement.setup, measurement.reason);
   const allJoints = Object.values(joints);
   const reason = measurement.reason ?? measurement.counterReason
@@ -762,6 +828,7 @@ function publishMeasurement(measurement, quality, use3DSegments = false, rawAngl
       { measurement, sources, yawAdjusted2D });
     renderSymmetry(angles);
     updateTrackingHUD(quality, appState.lastFraming, reason);
+    renderLiveGraph();
   }
   handleExerciseFrame(measurement);
   if (recorder.isRecording) {
@@ -930,8 +997,12 @@ function syncRecordingControls() {
 }
 
 function setLiveUI(isLive) {
+  const focused = document.activeElement;
   nodes.startBtn.disabled = isLive || appState.starting;
   nodes.stopBtn.disabled = !isLive && !appState.starting;
+  // Keep a usable camera control focused when its counterpart is disabled.
+  if (focused === nodes.startBtn && nodes.startBtn.disabled) nodes.stopBtn.focus();
+  if (focused === nodes.stopBtn && nodes.stopBtn.disabled) nodes.startBtn.focus();
   nodes.flipBtn.disabled = !isLive;
   syncRecordingControls();
   nodes.modelChoice.disabled = isLive || appState.starting;
@@ -981,6 +1052,7 @@ function stopCamera() {
     track.stop();
   }
   appState.stream = null;
+  appState.cameraFacing = null;
 
   nodes.followLayer.style.transform = '';
   lastSubjectAt = -Infinity;
@@ -993,6 +1065,7 @@ function stopCamera() {
   perf.reset();
   adaptive.reset();
   appState.lastMeasurement = null;
+  clearLiveGraph();
   appState.frameId = 0;
   appState.lastFraming = null;
   appState.lastTilt = null;
@@ -1060,17 +1133,13 @@ async function startCamera() {
       track.addEventListener('ended', onCameraEnded, { signal: appState.streamEvents.signal });
     }
     nodes.video.srcObject = stream;
-
-    const isMirrored = cfg.camera.mirroring === 'on' ||
-      (cfg.camera.mirroring === 'auto' && cfg.camera.facingMode === 'user');
-    nodes.video.style.transform = isMirrored ? 'scaleX(-1)' : 'none';
+    appState.cameraFacing = stream.getVideoTracks()[0]?.getSettings?.().facingMode || cfg.camera.facingMode;
+    syncPreviewMirror(settings.get());
 
     await nodes.video.play();
     if (appState.sessionToken !== currentToken) return;
 
-    nodes.stage.style.aspectRatio = `${nodes.video.videoWidth || 16} / ${nodes.video.videoHeight || 9}`;
-    nodes.canvas.width = nodes.video.videoWidth || 1280;
-    nodes.canvas.height = nodes.video.videoHeight || 720;
+    syncPreviewSize();
 
     filter.setPreset(cfg.tracking.smoothing);
     filter.setVisibilityThreshold(cfg.tracking.confidenceThreshold);
@@ -1534,6 +1603,18 @@ player.subscribe((frame, isPlaying) => {
 
 // UI Event Listeners
 nodes.startBtn.addEventListener('click', startCamera);
+nodes.liveJoint.addEventListener('change', () => renderLiveGraph());
+nodes.video.addEventListener('resize', () => {
+  if (appState.active || appState.starting) syncPreviewSize();
+});
+if (typeof ResizeObserver === 'function') {
+  const observer = new ResizeObserver(() => {
+    updatePreviewScale();
+    renderLiveGraph();
+  });
+  observer.observe(nodes.stage);
+  observer.observe(nodes.liveGraph);
+}
 nodes.setupSide.addEventListener('change', () => resetCameraSetup());
 nodes.setupConfirm.addEventListener('change', () => {
   measurementGate.resetSetup();
@@ -1813,6 +1894,7 @@ function populateSettingsForm() {
  */
 function applySettingsToUI() {
   const cfg = settings.get();
+  if (appState.stream) syncPreviewMirror(cfg);
   nodes.analysisMode.value = cfg.exercise.activeExercise;
   nodes.showAngles.checked = cfg.overlays.showDegreeLabels;
   nodes.showArcs.checked = cfg.overlays.showAngleArcs;

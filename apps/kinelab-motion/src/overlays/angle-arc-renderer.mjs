@@ -16,7 +16,7 @@ export class AngleArcRenderer {
     if (!landmarks || !angles) return;
 
     ctx.save();
-    const arcRadius = Math.max(16, 26 * scale);
+    const arcRadius = Math.max(11, 14 * scale);
 
     for (const def of ANGLE_DEFINITIONS) {
       const angle = angles[def.key];
@@ -55,7 +55,7 @@ export class AngleArcRenderer {
       // Draw outer arc line
       ctx.beginPath();
       ctx.arc(pj.x, pj.y, arcRadius, angleFrom, angleFrom + diff, counterClockwise);
-      ctx.lineWidth = Math.max(1.5, 2.2 * scale);
+      ctx.lineWidth = Math.max(1, 1.6 * scale);
       ctx.strokeStyle = '#8efbe4';
       ctx.stroke();
     }
@@ -73,7 +73,7 @@ export class AngleArcRenderer {
     if (!landmarks || !angles) return;
 
     ctx.save();
-    const fontSize = Math.max(11, 14 * scale);
+    const fontSize = Math.max(11, 12 * scale);
     ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
 
     for (const def of ANGLE_DEFINITIONS) {
@@ -86,23 +86,22 @@ export class AngleArcRenderer {
       const pj = project(pJoint);
       const text = formatAngle(def.key, angle);
       const textMetrics = ctx.measureText(text);
-      const padX = 6 * scale;
-      const padY = 4 * scale;
+      const padX = 4 * scale;
+      const padY = 3 * scale;
       const boxWidth = textMetrics.width + padX * 2;
       const boxHeight = fontSize + padY * 2;
 
-      // Position to side of joint based on left/right limb
-      const isLeft = def.key.startsWith('left');
-      const offsetX = isLeft ? -boxWidth - 10 * scale : 10 * scale;
-      const offsetY = -boxHeight / 2;
+      // Use the projected side, not the anatomical label, to keep clear of the joint.
+      const gap = 6 * scale;
+      const toLeft = pj.x - boxWidth - gap;
+      const toRight = pj.x + gap;
+      const preferred = (pj.x < canvasWidth / 2 && toLeft >= gap) || toRight + boxWidth > canvasWidth - gap ? toLeft : toRight;
+      const x = Math.max(gap, Math.min(canvasWidth - boxWidth - gap, preferred));
+      const y = Math.max(gap, Math.min(canvasHeight - boxHeight - gap, pj.y - boxHeight / 2));
 
-      const x = Math.max(6, Math.min(canvasWidth - boxWidth - 6, pj.x + offsetX));
-      const y = Math.max(6, Math.min(canvasHeight - boxHeight - 6, pj.y + offsetY));
-
-      // Dark translucent pill badge
-      ctx.fillStyle = 'rgba(7, 18, 32, 0.88)';
-      ctx.strokeStyle = 'rgba(120, 245, 222, 0.65)';
-      ctx.lineWidth = 1;
+      ctx.fillStyle = '#081220';
+      ctx.strokeStyle = '#b2f7eb';
+      ctx.lineWidth = scale;
 
       ctx.beginPath();
       ctx.roundRect(x, y, boxWidth, boxHeight, 4 * scale);
@@ -110,7 +109,7 @@ export class AngleArcRenderer {
       ctx.stroke();
 
       // Text label
-      ctx.fillStyle = '#a6ffe9';
+      ctx.fillStyle = '#f5f7ff';
       ctx.fillText(text, x + padX, y + boxHeight - padY - 1);
     }
 

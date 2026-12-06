@@ -9,8 +9,8 @@
   <meta name="description" content="KineLab Motion 2.0: Modular, real-time, single-camera motion intelligence, multi-exercise recognition, and movement analytics." />
   <title>KineLab Motion 2.0 — Motion Intelligence Studio</title>
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="./styles.css?v=2.6" />
-  <script type="module" src="./src/app.mjs?v=2.6"></script>
+  <link rel="stylesheet" href="./styles.css?v=2.7" />
+  <script type="module" src="./src/app.mjs?v=2.7"></script>
 </head>
 <body>
   <div class="ambient ambient-a" aria-hidden="true"></div>
@@ -53,8 +53,7 @@
           <div class="panel-heading">
             <div class="heading-with-icon">
               <span class="panel-icon" aria-hidden="true">◈</span>
-              <h2>Live canvas</h2>
-              <span class="subtle-text">/ Camera 01</span>
+              <h2>Camera preview</h2>
             </div>
             <div class="heading-actions">
               <span id="recording-indicator" class="rec-pill" hidden><span class="rec-pulse"></span><span id="recording-kind">REC</span> <span id="rec-timer">00:00</span></span>
@@ -65,35 +64,27 @@
           <div class="stage" id="video-stage">
             <div class="follow-layer" id="follow-layer">
               <video id="camera-video" autoplay muted playsinline aria-label="Live camera preview"></video>
-              <canvas id="pose-canvas" aria-label="Body pose skeleton with measured angles" role="img"></canvas>
+              <canvas id="pose-canvas" aria-label="Body pose overlay" aria-describedby="telemetry-title tracking-pill" role="img"></canvas>
             </div>
 
             <div class="stage-empty" id="stage-empty">
               <div class="empty-visual" aria-hidden="true">
                 <svg viewBox="0 0 200 200" fill="none"><circle cx="100" cy="100" r="74" stroke="currentColor" stroke-dasharray="2 9" opacity=".4"/><circle cx="100" cy="100" r="51" stroke="currentColor" opacity=".2"/><path d="M81 71a19 19 0 1 1 38 0 19 19 0 0 1-38 0zm19 21v39m0-23-27 17m27-17 27 17m-27 6-18 32m18-32 18 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="100" cy="100" r="3" fill="currentColor"/></svg>
               </div>
-              <p class="empty-title">Your movement canvas awaits.</p>
-              <p class="empty-caption">Start your camera for on-device pose tracking. Starting the camera may download MediaPipe software and model files from jsDelivr and Google.</p>
-              <span class="helper-hint">✳ &nbsp; Position camera at hip height and keep full body visible</span>
+              <p class="empty-title">Camera is off</p>
+              <p class="empty-caption">Start the camera to preview your movement. The app may download MediaPipe software and model files from jsDelivr and Google; tracking runs on this device.</p>
             </div>
-
-            <!-- In-Canvas HUD -->
-            <div class="hud hud-top-left"><span class="hud-led"></span><span id="hud-state">STANDBY</span></div>
-            <div class="hud hud-top-right">
-              <span id="inference-fps">--</span> FPS <span class="hud-sep">/</span>
-              <span id="model-name">HEAVY</span> <span class="hud-sep">·</span>
-              <span id="latency-display">--ms</span> <span class="hud-sep">·</span>
-              <span id="e2e-latency" title="Camera → overlay latency (p50)">--ms</span> E2E <span class="hud-sep">·</span>
-              <span id="render-fps">--</span> RENDER <span class="hud-sep">·</span>
-              <span id="dropped-frames">0</span> DROPPED
-            </div>
-            <div class="hud hud-bottom-left">33 BODY LANDMARKS <span class="hud-sep">·</span> 1€ SMOOTHED <span class="hud-sep">·</span> <span id="hud-angle-mode">AUTO SOURCES</span></div>
 
             <div class="frame-corner top-left" aria-hidden="true"></div>
             <div class="frame-corner top-right" aria-hidden="true"></div>
             <div class="frame-corner bottom-left" aria-hidden="true"></div>
             <div class="frame-corner bottom-right" aria-hidden="true"></div>
           </div>
+
+          <p class="tracking-status" id="tracking-pill" role="status" aria-atomic="true">
+            <strong id="hud-state">Tracking confidence: not available</strong>
+            <span id="tracking-guidance">Waiting for camera.</span>
+          </p>
 
           <!-- Stage Controls -->
           <div class="stage-controls">
@@ -104,9 +95,42 @@
               <button type="button" id="record-button" class="btn btn-record" aria-describedby="recording-help" disabled><span class="rec-dot">●</span> <span>Record session</span></button>
               <label><input type="checkbox" id="include-video" aria-describedby="recording-help" autocomplete="off" disabled /> Include camera video (no audio)</label>
             </div>
-            <div class="tiny-status" id="tracking-pill" role="status"><span class="tiny-dot" aria-hidden="true"></span>Waiting for camera</div>
           </div>
+          <div id="app-message" class="app-message" role="status" aria-live="polite">Ready. Allow camera access when prompted.</div>
+
+          <section class="live-motion" aria-labelledby="live-motion-title">
+            <div class="live-motion-heading">
+              <h3 id="live-motion-title">Live movement graph</h3>
+              <label class="chart-joint-select">Joint
+                <select id="live-motion-joint" aria-describedby="live-motion-help">
+                  <option value="leftKnee">Left knee</option>
+                  <option value="rightKnee">Right knee</option>
+                  <option value="leftHip">Left hip</option>
+                  <option value="rightHip">Right hip</option>
+                  <option value="leftShoulder">Left shoulder</option>
+                  <option value="rightShoulder">Right shoulder</option>
+                  <option value="leftElbow">Left elbow</option>
+                  <option value="rightElbow">Right elbow</option>
+                </select>
+              </label>
+            </div>
+            <p id="live-motion-value" class="live-motion-value">Waiting for camera.</p>
+            <canvas id="live-motion-chart" width="300" height="144" role="img" aria-labelledby="live-motion-title" aria-describedby="live-motion-value live-motion-help"></canvas>
+            <p id="live-motion-help" class="panel-note">Last 10 seconds, from 0° to 180°. Gaps mean no usable reading, not 0°. Angles are estimates and use the live display convention.</p>
+          </section>
+
           <p class="helper-hint" id="recording-help">Record session saves movement telemetry (pose landmarks, angles and timing) in this browser. Check the box before each recording to also save camera video.</p>
+          <details class="capture-details">
+            <summary>Tracker details</summary>
+            <ul>
+              <li>Model: <span id="model-name">HEAVY</span></li>
+              <li>Inference: <span id="inference-fps">--</span> fps (<span id="latency-display">--ms</span>)</li>
+              <li>Camera to overlay: <span id="e2e-latency">--ms</span></li>
+              <li>Display: <span id="render-fps">--</span> fps</li>
+              <li>Frames dropped: <span id="dropped-frames">0</span></li>
+              <li>Angle source: <span id="hud-angle-mode">AUTO SOURCES</span></li>
+            </ul>
+          </details>
 
           <!-- Quick Controls Bar -->
           <div class="controls-row">
@@ -173,7 +197,6 @@
             <p class="helper-hint"><a id="open-chair-rise" href="./teaching/sit-to-stand.html">Explore the camera-free chair-rise lesson</a></p>
             <p class="helper-hint"><a id="open-balance" href="./teaching/balance.html">Explore the camera-free single-leg stance lesson</a></p>
           </section>
-          <div id="app-message" class="app-message" role="status" aria-live="polite">Ready. Allow camera access when prompted.</div>
         </div>
 
         <!-- Telemetry & Exercise Sidebar -->

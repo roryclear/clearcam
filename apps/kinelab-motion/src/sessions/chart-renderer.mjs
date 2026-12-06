@@ -1,119 +1,128 @@
-/**
- * Pure HTML5 Canvas joint-angle telemetry and timeline chart renderer.
- */
+import { displayAngle } from '../biomechanics/angle-convention.mjs';
+import { MAX_MEASUREMENT_GAP_MS } from '../tracking/measurement-gate.mjs';
 
+const LIVE_WINDOW_MS = 10_000;
+const LIVE_SAMPLE_LIMIT = 600;
+
+/** Transient, unpredicted observations; this buffer is never part of a recording. */
+export class LiveAngleHistory {
+  #frames = [];
+
+  push({ context: { timeMs }, angles, reason }) {
+    const lastTime = this.#frames.at(-1)?.timeMs ?? -Infinity;
+    if (!Number.isFinite(timeMs) || timeMs <= lastTime) return;
+    this.#frames.push({ timeMs, angles: reason ? null : angles });
+    this.recent(timeMs);
+  }
+
+  recent(now) {
+    let discard = Math.max(0, this.#frames.length - LIVE_SAMPLE_LIMIT);
+    while (this.#frames[discard]?.timeMs < now - LIVE_WINDOW_MS) discard++;
+    if (discard) this.#frames.splice(0, discard);
+    return this.#frames;
+  }
+
+  clear() { this.#frames.length = 0; }
+}
+
+/** Native Canvas joint-angle renderer. Replay keeps its original interior angles and scrubber. */
 export class ChartRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
   }
 
-  /**
-   * Draws a joint-angle timeline graph.
-   * @param {Object} options
-   * @param {Array<Object>} options.frames Array of session frames
-   * @param {string} [options.jointKey='leftKnee'] Key in angles object to plot
-   * @param {number} [options.currentFrameIdx=0] Scrubber position
-   */
-  render({ frames = [], jointKey = 'leftKnee', currentFrameIdx = 0 } = {}) {
-    const width = this.canvas.width;
-    const height = this.canvas.height;
-    const ctx = this.ctx;
-
+  render({ frames = [], jointKey = 'leftKnee', currentFrameIdx = 0, windowEndMs, angleConvention = 'interior', pixelRatio = 1 } = {}) {
+    const width = this.canvas.width / pixelRatio;
+    const height = this.canvas.height / pixelRatio;
+    const { ctx } = this;
     ctx.clearRect(0, 0, width, height);
-
-    if (!Array.isArray(frames) || frames.length < 2) {
-      ctx.fillStyle = '#65748b';
-      ctx.font = '11px ui-monospace, monospace';
+    const live = Number.isFinite(windowEndMs);
+    if (!live && (!Array.isArray(frames) || frames.length < 2)) {
+      ctx.fillStyle = '#afbdd0';
+      ctx.font = '12px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('Record or load a session to view motion graph', width / 2, height / 2);
       return;
     }
 
-    const padLeft = 34;
-    const padRight = 14;
-    const padTop = 14;
-    const padBottom = 22;
-
-    const chartW = width - padLeft - padRight;
-    const chartH = height - padTop - padBottom;
-
-    const maxTime = frames[frames.length - 1].timeMs || 1;
-    const minAngle = 0; // shoulder angles at rest sit well below 40°
-    const maxAngle = 180;
-
-    // Draw horizontal grid lines and degree labels
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
+    const left = 39, right = width - 28, top = 14, bottom = height - 23;
+    const end = live ? windowEndMs : Math.max(1, frames.at(-1).timeMs);
+    const start = live ? end - LIVE_WINDOW_MS : 0;
+    const x = time => left + (time - start) / (end - start) * (right - left);
+    const y = angle => bottom - angle / 180 * (bottom - top);
+    ctx.strokeStyle = '#3b4b61';
     ctx.lineWidth = 1;
-    ctx.fillStyle = '#6d7c92';
-    ctx.font = '9px ui-monospace, monospace';
+    ctx.fillStyle = '#b8c7da';
+    ctx.font = '12px system-ui, sans-serif';
     ctx.textAlign = 'right';
-
     for (const deg of [0, 45, 90, 135, 180]) {
-      const y = padTop + chartH - ((deg - minAngle) / (maxAngle - minAngle)) * chartH;
       ctx.beginPath();
-      ctx.moveTo(padLeft, y);
-      ctx.lineTo(width - padRight, y);
+      ctx.moveTo(left, y(deg));
+      ctx.lineTo(right, y(deg));
       ctx.stroke();
-      ctx.fillText(`${deg}°`, padLeft - 6, y + 3);
+      ctx.fillText(`${deg}°`, left - 6, y(deg) + 3);
     }
 
-    // Time ticks at bottom
     ctx.textAlign = 'center';
-    const totalSec = Math.round(maxTime / 1000);
-    const tickStep = totalSec > 10 ? 5 : 2;
-    for (let s = 0; s <= totalSec; s += tickStep) {
-      const x = padLeft + (s * 1000 / maxTime) * chartW;
-      ctx.fillText(`${s}s`, x, height - 6);
+    if (live) {
+      ctx.fillText('−10 s', left, height - 5);
+      ctx.fillText('−5 s', (left + right) / 2, height - 5);
+      ctx.fillText('Now', right, height - 5);
+    } else {
+      // Bound tick density on long recordings; all labels remain within the axis.
+      const seconds = Math.floor(end / 1000);
+      const step = Math.max(1, Math.ceil(seconds / Math.max(1, Math.floor((right - left) / 54))));
+      for (let s = 0; s <= seconds; s += step) ctx.fillText(`${s}s`, x(s * 1000), height - 5);
     }
 
-    // Plot angle points
-    const points = [];
-    for (let i = 0; i < frames.length; i++) {
-      const f = frames[i];
-      const val = f.angles?.[jointKey];
-      if (Number.isFinite(val)) {
-        const x = padLeft + (f.timeMs / maxTime) * chartW;
-        const clampedVal = Math.max(minAngle, Math.min(maxAngle, val));
-        const y = padTop + chartH - ((clampedVal - minAngle) / (maxAngle - minAngle)) * chartH;
-        points.push({ x, y, idx: i });
-      }
-    }
-
-    if (points.length >= 2) {
-      // Area fill
-      ctx.beginPath();
-      ctx.moveTo(points[0].x, padTop + chartH);
-      for (const p of points) ctx.lineTo(p.x, p.y);
-      ctx.lineTo(points[points.length - 1].x, padTop + chartH);
-      ctx.closePath();
-      const grad = ctx.createLinearGradient(0, padTop, 0, padTop + chartH);
-      grad.addColorStop(0, 'rgba(125, 246, 222, 0.22)');
-      grad.addColorStop(1, 'rgba(125, 246, 222, 0.01)');
-      ctx.fillStyle = grad;
-      ctx.fill();
-
-      // Curve line
-      ctx.beginPath();
-      ctx.moveTo(points[0].x, points[0].y);
-      for (let i = 1; i < points.length; i++) {
-        ctx.lineTo(points[i].x, points[i].y);
-      }
-      ctx.strokeStyle = '#81fbe0';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-
-    // Current scrubber indicator line
-    const curTime = frames[currentFrameIdx]?.timeMs ?? 0;
-    const curX = padLeft + (curTime / maxTime) * chartW;
-    ctx.strokeStyle = '#ff7ea5';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([3, 3]);
+    // A missing value ends a run. An unobserved live interval also ends a run even
+    // if no null sample was published between its edges. Draw singleton runs as dots.
+    const isolated = [];
+    let previous = null, runLength = 0, hasLine = false;
+    const endRun = () => {
+      if (runLength === 1) isolated.push(previous);
+      previous = null;
+      runLength = 0;
+    };
     ctx.beginPath();
-    ctx.moveTo(curX, padTop);
-    ctx.lineTo(curX, padTop + chartH);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    for (const frame of frames) {
+      const time = frame.timeMs;
+      const angle = displayAngle(jointKey, frame.angles?.[jointKey], angleConvention);
+      if (angle === null || angle < 0 || angle > 180 || !Number.isFinite(time) || time < start || time > end) {
+        endRun();
+        continue;
+      }
+      if (previous && (time <= previous.time || (live && time - previous.time > MAX_MEASUREMENT_GAP_MS))) endRun();
+      if (runLength) {
+        if (runLength === 1) ctx.moveTo(x(previous.time), y(previous.angle));
+        ctx.lineTo(x(time), y(angle));
+        hasLine = true;
+      }
+      previous = { time, angle };
+      runLength++;
+    }
+    endRun();
+    ctx.strokeStyle = '#81fbe0';
+    ctx.fillStyle = '#81fbe0';
+    ctx.lineWidth = 2;
+    if (hasLine) ctx.stroke();
+    for (const point of isolated) {
+      ctx.beginPath();
+      ctx.arc(x(point.time), y(point.angle), 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (!live) {
+      const cursor = x(frames[currentFrameIdx]?.timeMs ?? 0);
+      ctx.strokeStyle = '#f2bfd0';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(cursor, top);
+      ctx.lineTo(cursor, bottom);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
   }
 }

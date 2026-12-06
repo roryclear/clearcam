@@ -16,19 +16,13 @@ export class SkeletonRenderer {
   static drawConnections(ctx, landmarks, project, {
     scale = 1.0,
     minVisibility = 0.55,
-    reducedMotion = false,
   } = {}) {
     if (!Array.isArray(landmarks) || landmarks.length === 0) return;
 
     ctx.save();
-    ctx.lineWidth = Math.max(1.8, 3.0 * scale);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
-
-    if (!reducedMotion) {
-      ctx.shadowColor = '#65f1d4';
-      ctx.shadowBlur = 8 * scale;
-    }
+    ctx.beginPath();
 
     for (const [aIdx, bIdx] of SKELETON_CONNECTIONS) {
       const a = landmarks[aIdx];
@@ -38,16 +32,17 @@ export class SkeletonRenderer {
       const pa = project(a);
       const pb = project(b);
 
-      const avgVis = ((a.visibility ?? 1) + (b.visibility ?? 1)) / 2;
-      const alpha = Math.max(0.35, Math.min(1.0, avgVis));
-
-      ctx.strokeStyle = `rgba(125, 246, 222, ${alpha})`;
-      ctx.beginPath();
       ctx.moveTo(pa.x, pa.y);
       ctx.lineTo(pb.x, pb.y);
-      ctx.stroke();
     }
 
+    // Dark edge on bright footage, opaque inner stroke on dark footage.
+    ctx.strokeStyle = '#081220';
+    ctx.lineWidth = 5 * scale;
+    ctx.stroke();
+    ctx.strokeStyle = '#b2f7eb';
+    ctx.lineWidth = 2.5 * scale;
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -61,10 +56,10 @@ export class SkeletonRenderer {
     if (!Array.isArray(landmarks) || landmarks.length === 0) return;
 
     const renderedIndices = new Set(SKELETON_CONNECTIONS.flat());
-    const radius = Math.max(3, 5 * scale);
+    const radius = Math.max(2, 3.5 * scale);
 
     ctx.save();
-    ctx.lineWidth = Math.max(1.5, 2 * scale);
+    ctx.lineWidth = Math.max(1, 1.5 * scale);
     ctx.strokeStyle = '#081220';
 
     for (const idx of renderedIndices) {

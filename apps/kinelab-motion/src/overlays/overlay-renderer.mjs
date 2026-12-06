@@ -56,8 +56,10 @@ export class OverlayRenderer {
       showMotionTrails = false,
       showDirection = false,
       showGhost = false,
+      showFramingGuidance = true,
       mirrored = false,
       reducedMotion = false,
+      displayRatio = null, // CSS pixels / intrinsic source pixel (before shared follow zoom)
       minVisibility = 0.55,
     } = options;
 
@@ -75,7 +77,7 @@ export class OverlayRenderer {
       y: p.y * height,
     });
 
-    const scale = Math.max(0.7, Math.min(width / 800, height / 500));
+    const scale = displayRatio > 0 ? 1 / displayRatio : Math.max(0.7, Math.min(width / 800, height / 500));
 
     // 1. Ghost reference overlay (if enabled and present)
     if (showGhost && this.ghostPose) {
@@ -83,7 +85,7 @@ export class OverlayRenderer {
     }
 
     if (!Array.isArray(landmarks) || landmarks.length === 0) {
-      if (reason) this.drawFramingBanner(ctx, width, height, guidance, scale);
+      if (showFramingGuidance && reason) this.drawFramingBanner(ctx, width, height, guidance, scale);
       return;
     }
 
@@ -98,7 +100,6 @@ export class OverlayRenderer {
       SkeletonRenderer.drawConnections(ctx, landmarks, project, {
         scale,
         minVisibility,
-        reducedMotion,
       });
     }
 
@@ -141,7 +142,7 @@ export class OverlayRenderer {
     }
 
     // 8. Body framing guidance banner (when framing is non-optimal)
-    if (guidance?.status !== 'optimal' && guidance?.guidance) {
+    if (showFramingGuidance && guidance?.status !== 'optimal' && guidance?.guidance) {
       this.drawFramingBanner(ctx, width, height, guidance, scale);
     }
   }
