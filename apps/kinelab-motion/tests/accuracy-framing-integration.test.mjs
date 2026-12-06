@@ -10,12 +10,63 @@ import { offlineSessionFrames } from '../src/sessions/offline-analysis.mjs';
 const pt2D = (x, y, visibility = 0.99) => ({ x, y, visibility, presence: 0.99 });
 const pt3D = (x, y, z, visibility = 0.99) => ({ x, y, z, visibility, presence: 0.99 });
 
+test('setup view reports the current torso evidence, not the smoothed Auto yaw', () => {
+  const estimator = new ViewOrientationEstimator();
+  const torso = (x, z, hipX = x, hipZ = z) => Object.assign(Array(33).fill(null), {
+    11: pt3D(0, 0, 0), 12: pt3D(x, 0, z), 23: pt3D(0, 0.5, 0), 24: pt3D(hipX, 0.5, hipZ),
+  });
+  const side = estimator.update(torso(0.015, 0.3), 100);
+  assert.equal(side.setupView?.view, 'side');
+  assert.equal(side.setupView.nearSide, 'left');
+  const turn = estimator.update(torso(0.16, 0.277), 133); // 30° away from side
+  assert.ok(turn.yawDeg < 20, 'legacy yaw still lags the turn');
+  assert.equal(turn.setupView.view, 'oblique');
+  const frontOblique = estimator.update(torso(0.277, 0.16), 166); // 30° away from front
+  assert.equal(frontOblique.setupView.view, 'oblique');
+  const front = estimator.update(torso(0.3, 0), 199);
+  assert.equal(front.setupView.view, 'front');
+  assert.equal(front.setupView.nearSide, null);
+  assert.equal(estimator.update(torso(0, -0.3), 232).setupView.nearSide, 'right');
+  const twist = estimator.update(torso(0.3, 0, 0, 0.3), 265);
+  assert.equal(twist.setupView.issue, 'torso-disagreement');
+  const crossed = estimator.update(torso(0.015, 0.3, 0.015, -0.3), 298);
+  assert.equal(crossed.setupView.issue, 'side-disagreement');
+  assert.equal(crossed.setupView.nearSide, null);
+  const partial = torso(0.015, 0.3);
+  partial[24] = null;
+  assert.equal(estimator.update(partial, 331).setupView.issue, 'partial-torso');
+  assert.equal(estimator.update(torso(0, 0.3), 331).setupView.view, 'unknown', 'duplicate time is not fresh evidence');
+  assert.equal(estimator.update(null, 364).setupView.nearSide, null);
+});
+
 test('a missing torso clears yaw instead of lending the previous view to the next pose', () => {
   const estimator = new ViewOrientationEstimator();
   const torso = (x, z) => Object.assign(Array(33).fill(null), { 11: pt3D(0, 0, 0), 12: pt3D(x, 0, z) });
   assert.equal(estimator.update(torso(0, 0.3), 100).yawDeg, 0);
   assert.equal(estimator.update(null, 133).yawDeg, null);
   assert.equal(estimator.update(torso(0.3, 0), 166).yawDeg, 90);
+});
+
+test('setup readiness requires three fresh compatible frames after interruption or confirmation change', async () => {
+  const { MeasurementGate } = await import('../src/tracking/measurement-gate.mjs');
+  const gate = new MeasurementGate();
+  const pose = Array.from({ length: 33 }, () => pt2D(0.5, 0.3));
+  let frameId = 0;
+  const sample = (overrides = {}, issue = null) => gate.update({
+    context: { streamEpoch: 1, frameId: ++frameId, timeMs: frameId * 33, clock: 'capture', width: 640, height: 480, issue },
+    observedLandmarks: pose, landmarks: pose, mode: '2d', exerciseId: 'shoulder_abduction', quality: 'good',
+    framing: { readiness: { state: 'ready', expectedView: 'front', side: 'left', level: 'sensor', viewEvidence: 'model', ...overrides } },
+  }).setup;
+  assert.equal(sample()?.state, 'checking');
+  assert.equal(sample().state, 'checking');
+  assert.equal(sample().state, 'ready');
+  assert.equal(sample({}, 'invalid-time').state, 'unavailable');
+  assert.equal(sample().state, 'checking');
+  assert.equal(sample().state, 'checking');
+  assert.equal(sample().state, 'ready');
+  assert.equal(sample({ side: 'right' }).state, 'checking');
+  assert.equal(sample({ side: 'right', state: 'adjust' }).state, 'adjust');
+  assert.equal(sample({ side: 'right' }).state, 'checking');
 });
 
 test('a duplicate capture timestamp is marked invalid even though inference needs monotonic time', () => {

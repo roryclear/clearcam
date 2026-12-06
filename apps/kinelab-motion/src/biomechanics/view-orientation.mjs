@@ -8,12 +8,30 @@
 
 import { JOINTS } from './landmark-indices.mjs';
 
+const NO_SETUP_VIEW = Object.freeze({ view: 'unknown', nearSide: null, issue: 'no-torso' });
+
+// Coarse software guard, not a measure of optical yaw or of the moving limb's plane.
+const setupClass = yaw => yaw <= 20 ? 'side' : yaw >= 70 ? 'front' : 'oblique';
+
+function setupViewFromAxes(shoulders, hips, shoulderYaw, hipYaw) {
+  if (shoulderYaw === null && hipYaw === null) return NO_SETUP_VIEW;
+  const view = setupClass(shoulderYaw ?? hipYaw);
+  if (shoulderYaw === null || hipYaw === null) return { view, nearSide: null, issue: 'partial-torso' };
+  if (view !== setupClass(hipYaw)) return { view: 'unknown', nearSide: null, issue: 'torso-disagreement' };
+  if (view !== 'side') return { view, nearSide: null, issue: null };
+  // Smaller model z suggests the nearer limb. Both pairs must agree; never use
+  // this cue to choose the limb for the operator or to infer physical distance.
+  const leftNear = shoulders[0].z < shoulders[1].z;
+  if (leftNear !== (hips[0].z < hips[1].z)) return { view, nearSide: null, issue: 'side-disagreement' };
+  return { view, nearSide: leftNear ? 'left' : 'right', issue: null };
+}
+
 function lateralYaw(a, b) {
   if (!a || !b) return null;
   const dx = b.x - a.x;
   const dz = b.z - a.z;
   const len = Math.hypot(dx, dz);
-  if (len < 0.05) return null;
+  if (!Number.isFinite(len) || len < 0.05) return null;
   // Lateral axis along depth (dz) => side view (yaw 0); along x => frontal (yaw 90).
   return Math.atan2(Math.abs(dx), Math.abs(dz)) * 180 / Math.PI;
 }
@@ -39,6 +57,7 @@ export class ViewOrientationEstimator {
     this.yawDeg = null;
     this.observedYawDeg = null;
     this.lastTs = null;
+    this.setupView = NO_SETUP_VIEW;
   }
 
   _visible(p) {
@@ -49,22 +68,20 @@ export class ViewOrientationEstimator {
   /**
    * @param {Array<Object>|null} world 33 world landmarks
    * @param {number} timestampMs
-   * @returns {{ yawDeg: number|null, sagittal2DWeight: number, frontal2DWeight: number }}
+   * Also returns the unsmoothed setup observation, which does not affect legacy blending.
    */
   update(world, timestampMs) {
     this.observedYawDeg = null;
     if (Array.isArray(world) && Number.isFinite(timestampMs) && (this.lastTs === null || timestampMs > this.lastTs)) {
-      const ls = world[JOINTS.leftShoulder];
-      const rs = world[JOINTS.rightShoulder];
+      const shoulders = [world[JOINTS.leftShoulder], world[JOINTS.rightShoulder]];
+      const hips = [world[JOINTS.leftHip], world[JOINTS.rightHip]];
+      const shoulderYaw = shoulders.every(p => this._visible(p)) ? lateralYaw(...shoulders) : null;
+      const hipYaw = hips.every(p => this._visible(p)) ? lateralYaw(...hips) : null;
       // Shoulders are rarely occluded in either view; hips are used only as a fallback
       // because the far hip is pulled toward the near one in lateral views.
-      let sample = this._visible(ls) && this._visible(rs) ? lateralYaw(ls, rs) : null;
-      if (sample === null) {
-        const lh = world[JOINTS.leftHip];
-        const rh = world[JOINTS.rightHip];
-        if (this._visible(lh) && this._visible(rh)) sample = lateralYaw(lh, rh);
-      }
+      const sample = shoulderYaw ?? hipYaw;
       if (sample !== null) {
+        this.setupView = setupViewFromAxes(shoulders, hips, shoulderYaw, hipYaw);
         this.observedYawDeg = sample;
         if (this.yawDeg === null || this.lastTs === null) {
           this.yawDeg = sample;
@@ -77,7 +94,7 @@ export class ViewOrientationEstimator {
       }
     }
     if (this.observedYawDeg === null) this.reset();
-    return this.getWeights();
+    return { ...this.getWeights(), setupView: this.setupView };
   }
 
   /**

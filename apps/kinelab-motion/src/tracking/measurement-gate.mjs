@@ -77,6 +77,12 @@ export class MeasurementGate {
     this.wasSideOn = false;
     this.counterRun = 0;
     this.counterSide = null;
+    this.resetSetup();
+  }
+
+  resetSetup() {
+    this.setupRun = 0;
+    this.setupKey = null;
   }
 
   timingIssue(context) {
@@ -182,7 +188,17 @@ export class MeasurementGate {
       this.counterRun = counterReason && counterReason !== 'recovering' ? 0 : Math.min(RECOVERY_FRAMES, this.counterRun + 1);
       if (!counterReason && this.counterRun < RECOVERY_FRAMES) counterReason = 'recovering';
     }
-    return { context, reason, joints, angles, sources, yawAdjusted2D: candidate.yawAdjusted2D,
+    let setup = framing?.readiness ?? null;
+    const setupKey = !reason && setup?.state === 'ready'
+      ? [exercise, width, height, setup.expectedView, setup.side, setup.level, setup.viewEvidence, setup.sideEvidence].join(':') : null;
+    this.setupRun = !setupKey ? 0 : this.setupKey === setupKey ? Math.min(RECOVERY_FRAMES, this.setupRun + 1) : 1;
+    this.setupKey = setupKey;
+    if (setup && reason && setup.state !== 'unsupported') {
+      setup = { ...setup, state: 'unavailable', reason, guidance: measurementReasonText(reason) };
+    } else if (setupKey && this.setupRun < RECOVERY_FRAMES) {
+      setup = { ...setup, state: 'checking', reason: 'recovering', guidance: 'Checking setup… hold this view.' };
+    }
+    return { context, reason, joints, angles, sources, yawAdjusted2D: candidate.yawAdjusted2D, setup,
       landmarks: usable, worldLandmarks: currentWorld?.map((p, i) => usable?.[i] ? p : null) ?? null,
       counterReason, counterSide: signal.counterSide };
   }

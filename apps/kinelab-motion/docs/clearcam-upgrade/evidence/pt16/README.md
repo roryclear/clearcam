@@ -1,0 +1,35 @@
+# PT 16 — Single-camera setup readiness
+
+In **Camera setup check**, pick the exercise, place one fixed camera roughly at joint height, and start around 2.5–3 m away. Adjust for the actual lens and room: keep the selected side and full movement in frame. Check level against a physical reference, select anatomical left/right (the near limb in side view), then confirm the displayed setup. The distance is a starting suggestion, not an app measurement. The chair and movement envelope must be checked by eye; no chair, ground contact, or limb-plane detector is used.
+
+| Setup scope | View | Required source framing |
+| --- | --- | --- |
+| Shoulder abduction | Front, face the lens | Chosen shoulder, elbow, wrist and hip; room for the arm across its range |
+| Shoulder flexion | Side, chosen arm near lens | Near shoulder, elbow, wrist and hip; room overhead |
+| Squat | Side | Visible head and near shoulder, hip, knee, ankle, heel and toe |
+| Sit-to-stand | Side | Same landmarks from seated to standing; chair in shot by operator check |
+| Lunge, single-leg balance, free tracking, other tasks | — | Setup check unsupported; legacy tracking remains separate |
+
+## Decision contract
+
+- **Ready** requires explicit view/side/level confirmation, acceptable current source-pixel framing, and three consecutive compatible observations. The app labels model agreement separately from the operator's check; a manual fallback is never shown as sensor-verified. Confirmation is not persisted. Changing exercise or stream (including camera flip), changing source size, or detecting a conflicting view, side or tilt revokes it. Crop or tracking interruptions drop readiness immediately; reacquisition needs three fresh observations.
+- **Adjust** covers detected oblique or wrong view, a conflicting near-side hint, device roll ≥3° or pitch ≥8° in magnitude, a required landmark within 3% of a source edge or outside the frame, or a required projected segment shorter than 40 px. These are software cues, not the stricter independently measured setup tolerances in the [validation protocol](../../ACCURACY_VALIDATION_PLAN.md#3-design-setup-and-split). A short segment can indicate distance or foreshortening; the app does not distinguish the two.
+- **Unavailable** covers missing frames, missing or obscured required landmarks, unconfirmed setup, or conflicting torso/side evidence. The unsmoothed model cue uses shoulder and hip axes: ≤20° is side, ≥70° is front (folded yaw, with 0° being lateral), otherwise oblique. If one axis is missing, the other can veto a view but cannot establish model agreement. With no usable model view or level reading, an operator may check those separately by eye; manual confirmation never overrides a current contradiction. The side cue checks agreement in model depth ordering across both axes; it never substitutes the opposite limb. The folded angle cannot distinguish facing front from facing away, so confirmation matters even when the model agrees.
+- **Scope of ready:** an advisory framing check only, not camera calibration, a clinical judgment, or evidence that the movement stayed in plane. Perspective, lens distortion and movement toward/away from the camera can alter angles even after the check passes. Existing source-labeled angle readouts and exercise counters keep PT 15 validity behavior; they are not promoted or certified by readiness. The new snapshot is carried in memory only. No new classroom measurement mode, persistence, camera dependency or auto-enablement of the existing roll-correction beta.
+
+The app opens one camera stream at a time and does not estimate camera intrinsics, an in-plane metric scale, synchronized view timing or inter-camera extrinsics. The model's inferred depth can flag view/side conflict; it is not range or a calibrated depth sensor. Repositioning one camera between passes gives separate projections, not simultaneous 3D. A future synchronized multiview comparison would need overlapping views, independent timing/extrinsic checks and verified calibration on the actual kit; it is not a fallback for this check.
+
+## Verification
+
+Commands from the repository root, against the PT 15 base `c10a72c0f9015ea23bc7f665524cb327d5fbb192` plus this change:
+
+| Check | Observed result |
+| --- | --- |
+| `node --test --test-name-pattern='setup readiness\|setup view reports' apps/kinelab-motion/tests/framing-assistant.test.mjs apps/kinelab-motion/tests/accuracy-framing-integration.test.mjs` | RED exit 1: six assertion failures from the absent readiness result, fresh view evidence, and recovery state. GREEN exit 0: six passed. Fixtures include 30°-class oblique examples relative to side and front, level/pitch/roll, near-edge and clipped foot, low presence, undersized segments, missing/contradictory view and side, and duplicate-time/side-change recovery. |
+| `node --test apps/kinelab-motion/tests/framing-assistant.test.mjs apps/kinelab-motion/tests/auto-frame.test.mjs apps/kinelab-motion/tests/accuracy-framing-integration.test.mjs` | Exit 0; 25 passed. |
+| `node --test apps/kinelab-motion/tests/camera-lifecycle.test.mjs` | Exit 0; 10 passed. The first full-suite run found seven integration-test failures because the fake DOM lacked `dataset`: disconnection, model-load failure, permission denial, late permission grant, stop during model creation, repeated start/flip/stop, and replay after stop. Adding the native `dataset` field to the fake DOM restored all seven; browser behavior was unchanged. |
+| `node --test apps/kinelab-motion/tests/*.test.mjs` | Final exit 0; 281 passed, zero failed, cancelled or skipped. Existing intentional error-injection diagnostics are not test failures. |
+| `python -u apps/kinelab-motion/serve.py 4173` and `node apps/kinelab-motion/docs/clearcam-upgrade/evidence/pt16/smoke.mjs` | App served HTTP 200 on loopback. Browser RED exit 1: setup status absent. GREEN exit 0: Chrome 158 showed front/side, wrong/oblique view, side conflict/uncertainty, clipping, manual fallback, injected pitch, three-frame recovery, stall and stop. Roll beta unchecked; labeled controls fit 375/768/1440 px, zero page console errors. See [actual output](smoke-results.json). |
+| `node apps/kinelab-motion/docs/clearcam-upgrade/evidence/pt15/smoke.mjs` and `node apps/kinelab-motion/docs/clearcam-upgrade/evidence/pt14/smoke.mjs` | Both exit 0. Missing and genuine-zero telemetry, interrupted-attempt suppression, clean rep, anatomical mirroring, angle-source labels and replay conventions still worked. |
+
+Browser reproduction: start a disposable local Chrome with `--headless --remote-debugging-address=127.0.0.1 --remote-debugging-port=4742 --user-data-dir=<disposable local directory> --use-fake-device-for-media-stream --use-fake-ui-for-media-stream about:blank`. The script uses Node's built-in WebSocket and injects synthetic pose output at the SDK boundary. Both loopback processes were stopped and no longer answered (curl exit 7). No human media, physical sensor/camera verification, calibrated depth, real-model view accuracy, clinical validation or assistive-technology sign-off is included.

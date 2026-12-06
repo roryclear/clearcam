@@ -141,6 +141,26 @@
             </label>
           </div>
 
+          <section id="camera-setup" class="camera-setup" aria-labelledby="camera-setup-title">
+            <h3 id="camera-setup-title">Camera setup check</h3>
+            <div id="camera-setup-controls">
+              <p id="camera-setup-cue"></p>
+              <p id="camera-setup-placement">Use one fixed camera near joint height, roughly 2.5–3 m away as a starting point. Keep the lens level and perpendicular to the movement. Use a level or a doorframe to check by eye, and leave room for the whole movement.</p>
+              <div class="camera-setup-fields">
+                <label class="input-field">
+                  Anatomical side (nearest the lens for side views)
+                  <select id="camera-setup-side" autocomplete="off" disabled>
+                    <option value="">Select side</option>
+                    <option value="left">Left</option>
+                    <option value="right">Right</option>
+                  </select>
+                </label>
+                <label><input id="camera-setup-confirm" type="checkbox" autocomplete="off" aria-describedby="camera-setup-cue camera-setup-placement" disabled /> I checked this view, side and camera level.</label>
+              </div>
+            </div>
+            <p id="camera-setup-status" role="status" data-state="unavailable">Start the camera to check setup.</p>
+            <p id="camera-setup-limits">Setup guidance only. Motion out of plane and perspective can distort angles even when setup is ready. One RGB camera does not verify the movement plane or measure metric depth. Angle and exercise readouts are separate estimates.</p>
+          </section>
           <div id="app-message" class="app-message" role="status" aria-live="polite">Ready. Allow camera access when prompted.</div>
         </div>
 

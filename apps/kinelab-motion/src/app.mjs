@@ -19,7 +19,7 @@ import {
 import { ViewOrientationEstimator, SAGITTAL_ANGLE_KEYS } from './biomechanics/view-orientation.mjs';
 import { computeFrameAngles } from './biomechanics/frame-angles.mjs';
 import { WorldPoseFilter } from './filters/world-pose-filter.mjs';
-import { defaultFramingAssistant } from './tracking/framing-assistant.mjs';
+import { cameraSetupProfile, defaultFramingAssistant } from './tracking/framing-assistant.mjs';
 import { analyzeSymmetry } from './biomechanics/symmetry-analyzer.mjs';
 import { PoseFilter } from './filters/pose-filter.mjs';
 import { KinematicBoneFilter } from './filters/kinematic-filter.mjs';
@@ -82,6 +82,11 @@ const nodes = {
 
   // Quick Controls
   analysisMode: el('analysis-mode'),
+  setupControls: el('camera-setup-controls'),
+  setupCue: el('camera-setup-cue'),
+  setupSide: el('camera-setup-side'),
+  setupConfirm: el('camera-setup-confirm'),
+  setupStatus: el('camera-setup-status'),
   modelChoice: el('model-choice'),
   showAngles: el('show-angles'),
   showArcs: el('show-arcs'),
@@ -225,6 +230,7 @@ const appState = {
   lastMeasurement: null,
   frameId: 0,
   lastFraming: null,
+  setupProfile: null,
   lastTilt: null, // { rollDeg, pitchDeg } from the gravity sensor, or null
   activeExerciseInstance: null,
   exerciseState: null,
@@ -537,10 +543,35 @@ function renderRepLog(rep) {
   nodes.repLog.hidden = false;
 }
 
+const SETUP_RECHECK = new Set(['oblique', 'wrong-view', 'view-uncertain', 'side-uncertain', 'side-conflict', 'roll', 'pitch']);
+
+function renderCameraSetup(setup = null, reason = null) {
+  const supported = Boolean(appState.setupProfile);
+  const state = !supported ? 'unsupported' : setup?.state ?? 'unavailable';
+  const text = !supported ? 'No setup check for this exercise.'
+    : setup?.guidance ?? (reason ? measurementReasonText(reason)
+      : appState.active ? 'Waiting for a new source frame.' : 'Start the camera to check setup.');
+  if (nodes.setupStatus.dataset.state !== state) nodes.setupStatus.dataset.state = state;
+  if (nodes.setupStatus.textContent !== text) nodes.setupStatus.textContent = text;
+}
+
+function resetCameraSetup(clearSide = false) {
+  if (clearSide) nodes.setupSide.value = '';
+  nodes.setupConfirm.checked = false;
+  nodes.setupControls.hidden = !appState.setupProfile;
+  nodes.setupCue.textContent = appState.setupProfile?.cue ?? '';
+  nodes.setupSide.disabled = !appState.active || !appState.setupProfile;
+  nodes.setupConfirm.disabled = nodes.setupSide.disabled || !nodes.setupSide.value;
+  measurementGate.resetSetup();
+  renderCameraSetup();
+}
+
 function switchExercise(exerciseId) {
   const cfg = settings.update({ exercise: { activeExercise: exerciseId } });
   resetRepLog(exerciseId);
   measurementGate.reset();
+  appState.setupProfile = cameraSetupProfile(exerciseId);
+  resetCameraSetup(true);
   if (nodes.analysisMode.value !== exerciseId) nodes.analysisMode.value = exerciseId;
 
   if (exerciseId === 'free') {
@@ -714,6 +745,7 @@ function publishMeasurement(measurement, quality, use3DSegments = false, rawAngl
   const before = appState.lastMeasurement;
   const { context, joints, angles, landmarks, worldLandmarks, sources, yawAdjusted2D } = measurement;
   appState.lastMeasurement = measurement;
+  renderCameraSetup(measurement.setup, measurement.reason);
   const allJoints = Object.values(joints);
   const reason = measurement.reason ?? measurement.counterReason
     ?? (allJoints.every(joint => joint.value === null) ? allJoints[0].reason : null);
@@ -819,13 +851,23 @@ function processFrame(video, callNow, metadata, duplicate = false) {
     const tilt = deviceLevel.tilt();
     appState.lastTilt = tilt;
     const recommendedView = appState.activeExerciseInstance?.recommendedCamera;
+    const profile = appState.setupProfile;
+    const previousFrame = appState.lastMeasurement?.context;
+    if (previousFrame?.width && previousFrame?.height && context.width && context.height &&
+        (previousFrame.width !== context.width || previousFrame.height !== context.height)) resetCameraSetup();
+    const confirmation = profile && nodes.setupConfirm.checked ? { view: profile.view, side: nodes.setupSide.value } : null;
     const framing = defaultFramingAssistant.evaluate(observedImage, activeExerciseId, {
-      yawDeg: view.yawDeg,
+      // Supported setups have one guidance panel. Legacy counter/view gating is unchanged.
+      yawDeg: profile ? null : view.yawDeg,
       recommendedView,
       tilt: cfg.tracking.levelGuidance ? tilt : null,
-      setupGuidance: cfg.tracking.levelGuidance,
+      setupGuidance: cfg.tracking.levelGuidance && !profile,
       aspect: video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 1,
+      width: context.width, height: context.height, orientation: view.setupView, confirmation, threshold,
+      sourceLandmarks: profile ? rawResult.landmarks?.map((p, i) =>
+        observedImage?.[i] && smoothedLandmarks?.[i]?.wasOutlier ? null : p) ?? null : null,
     });
+    if (!interrupted && SETUP_RECHECK.has(framing.readiness.reason)) nodes.setupConfirm.checked = false;
     appState.lastFraming = framing;
 
     // Select on intrinsic source coordinates. Preview transforms are render-only.
@@ -956,6 +998,7 @@ function stopCamera() {
 
   clearMetricsUI();
   setLiveUI(false);
+  resetCameraSetup(true);
 }
 
 async function startCamera() {
@@ -1486,6 +1529,11 @@ player.subscribe((frame, isPlaying) => {
 
 // UI Event Listeners
 nodes.startBtn.addEventListener('click', startCamera);
+nodes.setupSide.addEventListener('change', () => resetCameraSetup());
+nodes.setupConfirm.addEventListener('change', () => {
+  measurementGate.resetSetup();
+  renderCameraSetup();
+});
 nodes.stopBtn.addEventListener('click', () => {
   stopCamera();
   announce(appState.stoppingRecording ? 'Camera stopped. Finishing the recording…' : 'Camera stopped.');

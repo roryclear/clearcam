@@ -25,6 +25,7 @@ function landmarker() {
 // Import the real app and runner; stub only browser IO and the remote MediaPipe SDK.
 class Element extends EventTarget {
   style = {};
+  dataset = {};
   lastChild = {};
   lastElementChild = {};
   children = [];

@@ -155,6 +155,14 @@ a { color: inherit; text-decoration: none; }
 
 /* Quick Controls Row */
 .controls-row { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; padding: 14px 2px 4px; }
+.camera-setup { padding: 12px; margin: 10px 0; border: 1px solid #324257; border-radius: 10px; color: #c5d0df; font-size: 12px; line-height: 1.5; }
+.camera-setup h3 { margin: 0; color: #e0e8f8; font-size: 14px; }
+.camera-setup p { margin: 6px 0; }
+.camera-setup-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px; }
+.camera-setup-fields .input-field { flex: 0 1 260px; }
+.camera-setup-fields label:last-child { display: flex; align-items: center; gap: 6px; min-height: 38px; }
+#camera-setup-status { color: #f8d996; font-weight: 700; }
+#camera-setup-status[data-state="ready"] { color: #85f6dc; }
 .input-field { display: flex; flex: 1; min-width: 140px; flex-direction: column; gap: 6px; }
 .input-field > span { color: #8290a8; font-size: 9px; font-weight: 800; letter-spacing: .12em; }
 .input-field select { width: 100%; background: #172233; color: #e0e8f8; border: 1px solid #324257; border-radius: 8px; padding: 8px 11px; min-height: 38px; font-size: 12px; }

@@ -1,0 +1,26 @@
+{
+  "browser": "Chrome/158.0.8127.108",
+  "noConfirmation": "Select the anatomical side and confirm the setup by eye.",
+  "initialRecovery": "Checking setup… hold this view.",
+  "front": "Setup ready (front · anatomical left): model view agrees; side checked manually; no level sensor reading; level checked manually.",
+  "oblique": "Oblique view. Face the lens squarely. Frame the hips and torso and leave room to raise the chosen arm out to the side and overhead.",
+  "clipping": "A required landmark is near or outside the edge. Step back or recenter.",
+  "recoverAfterClipping": "Checking setup… hold this view.",
+  "frontRecovered": "Setup ready (front · anatomical left): model view agrees; side checked manually; no level sensor reading; level checked manually.",
+  "wrongView": "Wrong view for this exercise. Sit or stand side-on, with the moving arm nearer the camera. Leave room for the arm overhead.",
+  "wrongSide": "The estimated camera-side limb conflicts with your selection. Check anatomical left/right and reposition.",
+  "side": "Setup ready (side · anatomical left): model view agrees; model side agrees; no level sensor reading; level checked manually.",
+  "sideUncertain": "Camera-side limb uncertain. Straighten your torso and check which side is nearest the lens.",
+  "missingDepthNoConfirmation": "Select the anatomical side and confirm the setup by eye.",
+  "manual": "Setup ready (side · anatomical left): model view unavailable; view checked manually; side checked manually; no level sensor reading; level checked manually.",
+  "pitch": "Aim the camera straight ahead; do not tilt it up or down.",
+  "stalled": "No new camera frame · Tracking paused",
+  "stopped": "Start the camera to check setup.",
+  "unsupported": "No setup check for this exercise.",
+  "fittedWidths": [
+    375,
+    768,
+    1440
+  ],
+  "consoleErrors": []
+}

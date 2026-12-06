@@ -3,14 +3,94 @@
  * and positioning to guide the user into the optimal exercise tracking zone.
  */
 
-import { JOINTS } from '../biomechanics/landmark-indices.mjs';
+import { JOINTS, LANDMARKS } from '../biomechanics/landmark-indices.mjs';
 import { LEVEL_TOLERANCE_DEG, PITCH_TOLERANCE_DEG } from './device-level.mjs';
+import { imageLandmarkIssue } from './measurement-gate.mjs';
 
 /** Body height as a fraction of the frame: below this the person is too far away. */
 const MIN_BODY_FRACTION = 0.4; // seated sit-to-stand starts are ~60% of standing height
 /** Hips this far from the centre row (phone level) mean the camera is not at hip height. */
 const HIP_ROW_TOLERANCE = 0.13;
 const STANDING_KNEE_DEG = 160; // image-plane knee angle; setup prompts only when standing
+const EDGE_MARGIN = 0.03;
+const MIN_SEGMENT_PX = 40;
+
+const SETUP_PROFILES = Object.freeze({
+  squat: { view: 'side', fullBody: true, cue: 'Stand side-on. Frame your whole body, including your feet, through the squat.' },
+  sit_to_stand: { view: 'side', fullBody: true, cue: 'Sit side-on. Keep the chair, head and feet in view from seated to standing.' },
+  shoulder_flexion: { view: 'side', cue: 'Sit or stand side-on, with the moving arm nearer the camera. Leave room for the arm overhead.' },
+  shoulder_abduction: { view: 'front', cue: 'Face the lens squarely. Frame the hips and torso and leave room to raise the chosen arm out to the side and overhead.' },
+});
+const LEG_CHAIN = [JOINTS.leftShoulder, JOINTS.leftHip, JOINTS.leftKnee, JOINTS.leftAnkle];
+const ARM_CHAIN = [JOINTS.leftHip, JOINTS.leftShoulder, JOINTS.leftElbow, JOINTS.leftWrist];
+
+export function cameraSetupProfile(exerciseId) {
+  const key = String(exerciseId).toLowerCase().replaceAll('-', '_');
+  return Object.hasOwn(SETUP_PROFILES, key) ? SETUP_PROFILES[key] : null;
+}
+
+function setupPointIssue(point, threshold) {
+  return imageLandmarkIssue(point, threshold) ??
+    (Math.min(point.x, point.y, 1 - point.x, 1 - point.y) < EDGE_MARGIN ? 'clipped' : null);
+}
+
+function evaluateSetup(landmarks, profile, { width, height, tilt, orientation, confirmation, threshold }) {
+  const expectedView = profile?.view ?? null;
+  const observedView = orientation?.view ?? 'unknown';
+  const nearSideEstimate = orientation?.nearSide ?? null;
+  const side = ['left', 'right'].includes(confirmation?.side) ? confirmation.side : null;
+  const hasTilt = Number.isFinite(tilt?.rollDeg) && Number.isFinite(tilt?.pitchDeg);
+  const viewEvidence = observedView !== 'unknown' && !orientation?.issue ? 'model'
+    : confirmation?.view === expectedView && !['torso-disagreement', 'side-disagreement'].includes(orientation?.issue) ? 'manual' : 'unknown';
+  const sideEvidence = !side ? 'unconfirmed' : orientation?.issue === 'side-disagreement' ? 'uncertain'
+    : !nearSideEstimate ? 'manual' : side === nearSideEstimate ? 'model-consistent' : 'conflict';
+  const result = (state, reason, guidance) => ({ state, reason, guidance, expectedView, observedView,
+    viewEvidence, side, sideEvidence, nearSideEstimate, level: hasTilt ? 'sensor' : side ? 'manual' : 'unknown' });
+  if (!profile) return result('unsupported', 'unsupported', 'No setup check for this exercise.');
+  if (!(Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0)) {
+    return result('unavailable', 'frame-size', 'Waiting for a source camera frame.');
+  }
+  if (!landmarks?.some(Boolean)) return result('unavailable', 'no-pose', 'Step into view and show the required joints.');
+  if (hasTilt && Math.abs(tilt.rollDeg) >= LEVEL_TOLERANCE_DEG) {
+    return result('adjust', 'roll', 'Level the camera sideways.');
+  }
+  if (hasTilt && Math.abs(tilt.pitchDeg) >= PITCH_TOLERANCE_DEG) {
+    return result('adjust', 'pitch', 'Aim the camera straight ahead; do not tilt it up or down.');
+  }
+  if (orientation?.issue === 'torso-disagreement') return result('unavailable', 'view-uncertain', 'View uncertain. Align hips and shoulders to the same view.');
+  if (observedView === 'oblique') return result('adjust', 'oblique', `Oblique view. ${profile.cue}`);
+  if ((observedView !== 'unknown' && observedView !== expectedView) || (confirmation && confirmation.view !== expectedView)) {
+    return result('adjust', 'wrong-view', `Wrong view for this exercise. ${profile.cue}`);
+  }
+  if (sideEvidence === 'conflict') {
+    return result('adjust', 'side-conflict', 'The estimated camera-side limb conflicts with your selection. Check anatomical left/right and reposition.');
+  }
+  if (orientation?.issue === 'side-disagreement') {
+    return result('unavailable', 'side-uncertain', 'Camera-side limb uncertain. Straighten your torso and check which side is nearest the lens.');
+  }
+  if (!side) return result('unavailable', 'unconfirmed', 'Select the anatomical side and confirm the setup by eye.');
+
+  const lower = profile.fullBody;
+  const offset = side === 'left' ? 0 : 1;
+  const core = (lower ? LEG_CHAIN : ARM_CHAIN).map(i => i + offset);
+  const endpoints = lower ? [...core, LANDMARKS.LEFT_HEEL + offset, LANDMARKS.LEFT_FOOT_INDEX + offset] : core;
+  const issues = endpoints.map(i => setupPointIssue(landmarks[i], threshold));
+  if (lower) {
+    const head = [JOINTS.nose, JOINTS.leftEar, JOINTS.rightEar].map(i => setupPointIssue(landmarks[i], threshold));
+    if (head.every(Boolean)) issues.push(head.includes('clipped') ? 'clipped' : 'missing-landmark');
+  }
+  if (issues.includes('clipped')) return result('adjust', 'crop', 'A required landmark is near or outside the edge. Step back or recenter.');
+  if (issues.some(Boolean)) return result('unavailable', 'landmarks', 'Required landmarks are missing or obscured on the selected side.');
+  const tooSmall = core.slice(1).some((i, n) => {
+    const p = landmarks[i], q = landmarks[core[n]];
+    return Math.hypot((p.x - q.x) * width, (p.y - q.y) * height) < MIN_SEGMENT_PX;
+  });
+  if (tooSmall) return result('adjust', 'too-small', 'A required segment looks too small or foreshortened. Move closer or realign, keeping the full movement in frame.');
+  const viewNote = viewEvidence === 'model' ? 'model view agrees' : 'model view unavailable; view checked manually';
+  const sideNote = sideEvidence === 'model-consistent' ? 'model side agrees' : 'side checked manually';
+  const levelNote = hasTilt ? 'device tilt within guide limits' : 'no level sensor reading; level checked manually';
+  return result('ready', null, `Setup ready (${expectedView} · anatomical ${side}): ${viewNote}; ${sideNote}; ${levelNote}.`);
+}
 
 export const EXERCISE_REQUIREMENTS = Object.freeze({
   'squat': ['upperBody', 'torso', 'lowerBody'],
@@ -56,13 +136,16 @@ export class FramingAssistant {
    * @param {'side'|'front'|'any'} [view.recommendedView] the exercise's camera recommendation
    * @param {{rollDeg:number, pitchDeg:number}|null} [view.tilt] phone tilt (device-level.mjs)
    */
-  evaluate(landmarks, exerciseId = 'free', { yawDeg = null, recommendedView = 'any', tilt = null, setupGuidance = true, aspect = 1 } = {}) {
+  evaluate(landmarks, exerciseId = 'free', { yawDeg = null, recommendedView = 'any', tilt = null, setupGuidance = true,
+    aspect = 1, sourceLandmarks = landmarks, width, height, orientation, confirmation, threshold = this.minVisibility } = {}) {
+    const readiness = evaluateSetup(sourceLandmarks, cameraSetupProfile(exerciseId), { width, height, tilt, orientation, confirmation, threshold });
     if (!Array.isArray(landmarks) || landmarks.length === 0) {
       return {
         status: 'inadequate',
         missingSegments: ['all'],
         guidance: 'Step into camera view — No body detected',
         segments: { head: false, upperBody: false, torso: false, lowerBody: false },
+        readiness,
       };
     }
 
@@ -125,6 +208,7 @@ export class FramingAssistant {
       guidance,
       segments,
       yawDeg: Number.isFinite(yawDeg) ? yawDeg : null,
+      readiness,
     };
   }
 

@@ -24,6 +24,85 @@ const FULL_BODY = [
   JOINTS.leftKnee, JOINTS.rightKnee, JOINTS.leftAnkle, JOINTS.rightAnkle,
 ];
 
+const options = {
+  width: 960, height: 720,
+  tilt: { rollDeg: 0, pitchDeg: 0 },
+  orientation: { view: 'side', nearSide: 'left', issue: null },
+  confirmation: { view: 'side', side: 'left' },
+};
+
+function setupPose() {
+  const pose = createDummyLandmarks([...FULL_BODY, 13, 14, 15, 16, 29, 30, 31, 32]);
+  for (const offset of [0, 1]) {
+    pose[13 + offset].y = 0.37;
+    pose[15 + offset].y = 0.48;
+    pose[29 + offset].y = 0.91;
+    pose[31 + offset].y = 0.92;
+  }
+  return pose;
+}
+
+test('setup readiness distinguishes supported front, side, oblique and wrong views', () => {
+  const assistant = new FramingAssistant();
+  const pose = setupPose();
+  for (const motion of ['squat', 'sit-to-stand', 'shoulder_flexion']) {
+    assert.equal(assistant.evaluate(pose, motion, options).readiness?.state, 'ready', motion);
+  }
+  const seated = setupPose();
+  seated[23] = { ...seated[23], x: 0.38, y: 0.67 };
+  seated[11] = { ...seated[11], x: 0.38, y: 0.42 };
+  assert.equal(assistant.evaluate(seated, 'sit_to_stand', options).readiness.state, 'ready', 'seated starting posture');
+  const front = { ...options, orientation: { view: 'front', nearSide: null, issue: null }, confirmation: { view: 'front', side: 'right' } };
+  pose[27].y = 1.1; // knee/ankle line outside the frame does not prevent a shoulder setup
+  assert.equal(assistant.evaluate(pose, 'shoulder_abduction', front).readiness.state, 'ready');
+  assert.equal(assistant.evaluate(setupPose(), 'squat', front).readiness.reason, 'wrong-view');
+  const oblique = { ...options, orientation: { view: 'oblique', issue: null } };
+  assert.equal(assistant.evaluate(pose, 'shoulder_flexion', oblique).readiness.reason, 'oblique');
+  assert.equal(assistant.evaluate(pose, 'lunge', options).readiness.state, 'unsupported');
+});
+
+test('setup readiness rejects clipped and undersized source landmarks without favoring the far side', () => {
+  const assistant = new FramingAssistant();
+  const pose = setupPose();
+  pose[31].y = 1.01;
+  assert.equal(assistant.evaluate(pose, 'squat', options).readiness?.reason, 'crop');
+  pose[31].y = 0.98;
+  assert.equal(assistant.evaluate(pose, 'squat', options).readiness.reason, 'crop');
+  pose[31].y = 0.92;
+  pose[JOINTS.leftKnee].presence = 0.3;
+  assert.equal(assistant.evaluate(pose, 'squat', options).readiness.reason, 'landmarks');
+  pose[JOINTS.leftKnee].presence = 0.99;
+  assert.equal(assistant.evaluate(pose, 'squat', { ...options, width: 160, height: 120 }).readiness.reason, 'too-small');
+});
+
+test('setup readiness withholds detected pitch and roll even after manual confirmation', () => {
+  const assistant = new FramingAssistant();
+  for (const [tilt, reason] of [
+    [{ rollDeg: -5, pitchDeg: 0 }, 'roll'],
+    [{ rollDeg: 0, pitchDeg: -12 }, 'pitch'],
+  ]) {
+    const readiness = assistant.evaluate(setupPose(), 'squat', { ...options, tilt }).readiness;
+    assert.equal(readiness?.state, 'adjust');
+    assert.equal(readiness.reason, reason);
+  }
+});
+
+test('setup readiness distinguishes manual-only confirmation from conflicting side or view evidence', () => {
+  const assistant = new FramingAssistant();
+  const evaluate = overrides => assistant.evaluate(setupPose(), 'squat', { ...options, ...overrides }).readiness;
+  const manualOnly = { tilt: null, orientation: null };
+  assert.equal(evaluate({ ...manualOnly, confirmation: null })?.state, 'unavailable');
+  const checked = evaluate(manualOnly);
+  assert.equal(checked.state, 'ready');
+  assert.equal(checked.level, 'manual');
+  assert.equal(checked.viewEvidence, 'manual');
+  assert.equal(checked.sideEvidence, 'manual');
+  assert.equal(evaluate({ confirmation: { view: 'side', side: 'right' } }).reason, 'side-conflict');
+  assert.equal(evaluate({ orientation: { view: 'unknown', nearSide: null, issue: 'torso-disagreement' } }).state, 'unavailable');
+  assert.equal(evaluate({ orientation: { view: 'side', nearSide: null, issue: 'side-disagreement' } }).reason, 'side-uncertain');
+  assert.equal(evaluate({ orientation: { view: 'front', nearSide: null, issue: 'partial-torso' } }).reason, 'wrong-view');
+});
+
 test('Camera setup guidance: level phone, distance, hip height', () => {
   const assistant = new FramingAssistant();
   const level = { rollDeg: 1, pitchDeg: 2 };
