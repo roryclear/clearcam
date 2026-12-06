@@ -246,7 +246,7 @@ test('ShoulderAbductionExercise tracks overhead arm elevation and lowering', () 
   assert.equal(state.phase, 'rest');
 });
 
-test('SingleLegBalanceExercise tracks timed hold and touchdown', () => {
+test('SingleLegBalanceExercise withholds timing from an unannotated live pose', () => {
   const bal = new SingleLegBalanceExercise();
   let state = bal.createState();
 
@@ -260,36 +260,13 @@ test('SingleLegBalanceExercise tracks timed hold and touchdown', () => {
     timestampMs: 0,
     trackingQuality: 'good',
   });
-  assert.equal(state.phase, 'two_feet');
+  assert.equal(state.currentHoldSec, null);
 
-  // Lift left foot up (ankle moves to y = 0.7, diff = 0.8 - 0.7 = 0.1 > 0.055)
-  // Stance leg is RIGHT
   pose[27] = point(0.4, 0.7);
-  state = bal.update(state, {
-    landmarks: pose,
-    timestampMs: 100,
-    trackingQuality: 'good',
-  });
-  assert.equal(state.phase, 'holding');
-  assert.equal(state.stanceLeg, 'right');
-
-  // Hold for 3.0 seconds
-  state = bal.update(state, {
-    landmarks: pose,
-    timestampMs: 3100,
-    trackingQuality: 'good',
-  });
-  assert.equal(state.phase, 'holding');
-  assert.equal(state.currentHoldSec, 3.0);
-  assert.equal(state.bestHoldSec, 3.0);
-
-  // Touch left foot down
-  pose[27] = point(0.4, 0.8);
-  state = bal.update(state, {
-    landmarks: pose,
-    timestampMs: 3200,
-    trackingQuality: 'good',
-  });
-  assert.equal(state.phase, 'touchdown');
-  assert.equal(state.bestHoldSec, 3.0);
+  for (const timestampMs of [100, 200, 300]) {
+    state = bal.update(state, { landmarks: pose, timestampMs, trackingQuality: 'good' });
+  }
+  assert.equal(state.stanceLeg, null);
+  assert.equal(state.currentHoldSec, null);
+  assert.deepEqual(bal.getTelemetry(state), []);
 });

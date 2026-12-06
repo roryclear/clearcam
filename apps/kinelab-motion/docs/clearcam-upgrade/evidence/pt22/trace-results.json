@@ -1,0 +1,10 @@
+[
+  {"trace":"foot-return","referenceMs":[100,3100],"observedSec":3},
+  {"trace":"foot-return","returnSampleMs":3200,"recordedSec":3},
+  {"trace":"occlusion","excludedSampleMs":[300,400],"reason":"landmarks-unusable","beforeSec":0.1,"afterSec":0.1},
+  {"trace":"hidden-support","excludedSampleMs":[300,400],"reason":"support-unobserved","beforeSec":0.1,"afterSec":0.1},
+  {"trace":"support-touch","excludedSampleMs":[300,400],"reason":"support-touch","beforeSec":0.1,"afterSec":0.1},
+  {"trace":"tilt","excludedSampleMs":[300,400],"reason":"camera-tilt","beforeSec":0.1,"afterSec":0.1},
+  {"trace":"wrong-view","excludedSampleMs":[300,400],"reason":"camera-view","beforeSec":0.1,"afterSec":0.1},
+  {"trace":"reset","resetSec":null,"recoveredSec":0.1}
+]

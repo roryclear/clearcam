@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'" />
+  <title>Single-leg stance · KineLab Motion teaching lab</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./shoulder-rom.css" />
+  <script type="module" src="./balance-page.mjs"></script>
+</head>
+<body>
+  <main>
+    <a href="../">← Back to KineLab Motion</a>
+    <header>
+      <p class="eyebrow">TEACHING LAB / P06</p>
+      <h1>Single-leg stance: what counts?</h1>
+      <p>Explore synthetic examples. No camera, upload or recording. This is not a timed challenge.</p>
+    </header>
+    <section aria-labelledby="setup-heading">
+      <h2 id="setup-heading">What must be visible?</h2>
+      <p id="balance-setup">The illustration uses a fixed, level front view. Both feet, the floor, the hands and any nearby support must be in view. A raised ankle alone is not enough: a toe may still be down, a hand may be touching something, or perspective may make the feet look uneven.</p>
+    </section>
+    <div class="lab">
+      <section class="panel" aria-labelledby="trace-heading">
+        <h2 id="trace-heading">Inspect a trace</h2>
+        <label for="balance-example">Example</label>
+        <select id="balance-example"></select>
+        <label for="balance-frame">Freeze-frame position</label>
+        <input id="balance-frame" type="range" min="0" max="0" value="0" />
+        <figure>
+          <svg viewBox="0 0 640 480" role="img" aria-labelledby="balance-diagram-title balance-frame-label">
+            <title id="balance-diagram-title">Schematic pose, floor and possible hand support (not to scale)</title>
+            <g id="balance-pose"></g>
+          </svg>
+          <figcaption id="balance-frame-label">Waiting for a synthetic example.</figcaption>
+        </figure>
+      </section>
+      <section class="panel" aria-labelledby="readout-heading">
+        <h2 id="readout-heading">What this frame supports</h2>
+        <div role="status" aria-atomic="true">
+          <p><strong id="balance-status">Waiting for a synthetic example.</strong></p>
+          <p id="balance-interval"></p>
+        </div>
+        <h3>Which time can count?</h3>
+        <p>Only the span between consecutive usable frames showing the same foot raised counts. Foot return ends the interval without adding time. A gap, blocked view or support touch breaks it. Timing cannot resume until both feet are seen down again.</p>
+        <p id="balance-limits">These illustrations use authored foot and support labels, not measured contact, force, a balance score, fall risk or a safety conclusion. Live stance timing is unavailable.</p>
+      </section>
+    </div>
+    <noscript><p>Enable JavaScript to inspect the built-in examples.</p></noscript>
+  </main>
+</body>
+</html>

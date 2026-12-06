@@ -591,10 +591,11 @@ function switchExercise(exerciseId) {
     ex.setSensitivity(cfg.exercise.sensitivity);
     appState.activeExerciseInstance = ex;
     appState.exerciseState = ex.createState();
+    const stance = ex.id === 'single_leg_balance';
     nodes.insightTitle.textContent = `${ex.name} Monitor`;
-    nodes.exerciseBadge.textContent = ex.type.toUpperCase();
-    nodes.repCount.textContent = '00';
-    nodes.repUnitLabel.textContent = ex.type === 'hold' ? 'SECONDS' : 'REPETITIONS';
+    nodes.exerciseBadge.textContent = stance ? 'TEACHING' : ex.type.toUpperCase();
+    nodes.repCount.textContent = stance ? '—' : '00';
+    nodes.repUnitLabel.textContent = stance ? 'LIVE TIMING OFF' : 'REPETITIONS';
     nodes.feedback.textContent = ex.getFeedback(appState.exerciseState);
     renderDynamicTelemetry(ex.getTelemetry(appState.exerciseState));
   }
@@ -1556,12 +1557,13 @@ nodes.recordBtn.addEventListener('click', () => {
 
 nodes.resetReps.addEventListener('click', () => {
   if (appState.activeExerciseInstance) {
+    const stance = appState.activeExerciseInstance.id === 'single_leg_balance';
     appState.exerciseState = appState.activeExerciseInstance.createState();
     resetRepLog(repTracker.exerciseId);
-    nodes.repCount.textContent = '00';
+    nodes.repCount.textContent = stance ? '—' : '00';
     nodes.feedback.textContent = appState.activeExerciseInstance.getFeedback(appState.exerciseState);
     renderDynamicTelemetry(appState.activeExerciseInstance.getTelemetry(appState.exerciseState));
-    announce('Repetition counter reset.');
+    announce(stance ? 'Live stance timing is unavailable.' : 'Repetition counter reset.');
   }
 });
 
