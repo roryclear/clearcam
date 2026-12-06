@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'" />
+  <title>Shoulder abduction · KineLab Motion teaching lab</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./shoulder-rom.css" />
+  <script type="module" src="./shoulder-rom-page.mjs"></script>
+</head>
+<body>
+  <main>
+    <a href="../">← Back to KineLab Motion</a>
+    <header>
+      <p class="eyebrow">TEACHING LAB / M02</p>
+      <h1>Shoulder abduction</h1>
+      <p>Prototype active ROM from synthetic landmark traces. This example runs without a camera, uploads, or recordings.</p>
+    </header>
+    <section aria-labelledby="setup-heading">
+      <h2 id="setup-heading">Admissible view: standing, front-facing</h2>
+      <p>Use a fixed, level view with both hips, shoulders and elbows in frame through the movement. The example raises one arm at a time, out to the side. Side and oblique views do not qualify. Seated is unverified; supine is deferred.</p>
+    </section>
+    <div class="lab">
+      <section class="panel" aria-labelledby="replay-heading">
+        <h2 id="replay-heading">Inspect a trace</h2>
+        <label for="rom-example">Example</label>
+        <select id="rom-example">
+          <option value="left">Complete · anatomical left</option>
+          <option value="right">Complete · anatomical right</option>
+          <option value="crop">Elbow leaves the frame</option>
+          <option value="truncated">Trace ends before return is confirmed</option>
+          <option value="plane">Arm leaves the frontal plane</option>
+          <option value="trunk">Visible trunk tilt change</option>
+          <option value="side">Unsupported side view</option>
+          <option value="seated">Unverified seated setup</option>
+          <option value="supine">Deferred supine setup</option>
+        </select>
+        <figure>
+          <svg id="rom-diagram" viewBox="0 0 640 480" role="img" aria-labelledby="rom-diagram-title rom-frame-label">
+            <title id="rom-diagram-title">Synthetic shoulder, elbow and hip positions in image coordinates</title>
+            <g id="rom-pose"></g>
+            <g id="rom-rays"></g>
+          </svg>
+          <figcaption id="rom-frame-label">Waiting for synthetic trace.</figcaption>
+        </figure>
+        <label for="rom-frame">Freeze-frame position</label>
+        <input id="rom-frame" type="range" min="0" max="9" value="0" />
+        <label class="check"><input id="rom-mirror" type="checkbox" /> Mirror diagram only</label>
+        <p class="note">L and R refer to the person, not the screen. The highlighted rays run from the shoulder to the elbow and to the same-side hip.</p>
+      </section>
+      <section class="panel readout" aria-labelledby="readout-heading">
+        <h2 id="readout-heading">Prototype ROM readout</h2>
+        <div role="status">
+          <div id="rom-result">No result loaded.</div>
+          <p id="rom-trunk" class="note"></p>
+          <h3>Left and right comparison</h3>
+          <div id="rom-comparison">No comparable pair loaded.</div>
+        </div>
+        <h3>What the number means</h3>
+        <p>Excursion is the change from observed rest to peak elevation, relative to the trunk in the image. A visible return confirms the trial was complete. This is not isolated glenohumeral ROM.</p>
+        <p>Depth in these traces is synthetic. A single RGB camera cannot confirm the arm’s movement plane or supply a clinical measurement. This lesson does not assess strength or diagnose a condition.</p>
+      </section>
+    </div>
+    <noscript><p>Enable JavaScript to inspect the built-in synthetic traces. No measurements are available without it.</p></noscript>
+  </main>
+</body>
+</html>

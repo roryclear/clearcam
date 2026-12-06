@@ -5,6 +5,7 @@
 
 import { BaseExercise } from './exercise-base.mjs';
 import { JOINTS } from '../biomechanics/landmark-indices.mjs';
+import { compareShoulderRom, observeShoulderRom } from './shoulder-rom.mjs';
 
 export class ShoulderAbductionExercise extends BaseExercise {
   constructor(options = {}) {
@@ -21,6 +22,14 @@ export class ShoulderAbductionExercise extends BaseExercise {
       ],
       ...options,
     });
+  }
+
+  observeTeachingTrial(trial) {
+    return observeShoulderRom(trial, this);
+  }
+
+  compareTeachingTrials(a, b) {
+    return compareShoulderRom(a, b);
   }
 
   createState() {
