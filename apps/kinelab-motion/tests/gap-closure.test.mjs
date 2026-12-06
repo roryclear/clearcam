@@ -45,12 +45,13 @@ test('direction indicators: velocity math and visibility threshold, no invented 
   assert.equal(computeVelocity({ x: 0.5, y: 0.5 }, { x: 0.6, y: 0.6 }, 0), null);
 });
 
-test('compareSessions reports measured deltas and nulls for missing angle data', () => {
+test('legacy comparison never reports angle deltas without recorded provenance', () => {
   const mk = (vals, reps, dur) => ({ finalReps: reps, durationMs: dur, frames: vals.map((v, i) => ({ timeMs: i * 100, angles: { leftKnee: v }, reps })) });
   const r = compareSessions(mk([170, 100, 170], 1, 200), mk([170, 110, 170], 3, 400), 'leftKnee');
   assert.equal(r.repDelta, 2);
   assert.equal(r.durationDeltaMs, 200);
-  assert.ok(Math.abs(r.meanDeltaDeg - (10 / 3)) < 0.01);
+  assert.equal(r.reason, 'incompatible-measurement');
+  assert.equal(r.meanDeltaDeg, null);
   const missing = compareSessions(mk([170], 0, 0), { finalReps: 0, durationMs: 0, frames: [{ timeMs: 0, angles: { leftKnee: null } }] }, 'leftKnee');
   assert.equal(missing.meanDeltaDeg, null);
 });

@@ -389,14 +389,44 @@
             </div>
           </div>
 
-          <div class="analytics-actions" aria-label="Compare saved sessions">
+          <section id="session-comparison" class="session-comparison" aria-labelledby="compare-heading" hidden>
+            <h3 id="compare-heading">Aligned replay (local preview)</h3>
             <div class="action-group">
-              <label>Compare <select id="compare-a" aria-label="First session to compare"></select></label>
-              <label>with <select id="compare-b" aria-label="Second session to compare"></select></label>
-              <button type="button" id="compare-btn" class="btn btn-ghost">Compare Sessions</button>
+              <label>Session A <select id="compare-a"></select></label>
+              <label>Session B <select id="compare-b"></select></label>
+              <label>Match by <select id="compare-method">
+                <option value="time">Verified shared time</option>
+                <option value="phase">Annotated movement phase</option>
+              </select></label>
+              <button type="button" id="compare-btn" class="btn btn-ghost">Compare sessions</button>
             </div>
-            <div id="compare-result" class="subtle-text" role="status">Pick two saved sessions to see measured deltas for the selected joint.</div>
-          </div>
+            <p id="compare-result" class="subtle-text" role="status">Choose two saved sessions and a matching method. Older sessions can still be replayed individually.</p>
+            <div id="compare-views" hidden>
+              <p class="subtle-text" id="compare-help">Uses the joint selected above and recorded interior degrees. Scrub both paused previews together. Interpolation uses adjacent valid samples at most 50 ms apart and never bridges a missing measurement. This is not a diagnosis or an ideal movement.</p>
+              <label for="compare-position">Aligned position</label>
+              <input type="range" id="compare-position" min="0" max="100" step="any" value="0" aria-describedby="compare-help" />
+              <div class="comparison-panes">
+                <div>
+                  <h4>Session A</h4>
+                  <div class="comparison-preview">
+                    <video id="compare-video-a" class="comparison-video" preload="metadata" muted playsinline aria-label="Session A video preview" hidden></video>
+                    <p id="compare-media-a" class="subtle-text"></p>
+                  </div>
+                  <canvas id="compare-chart-a" width="520" height="160" class="analytics-chart-canvas" role="img" aria-label="Session A aligned joint angle chart" aria-describedby="compare-help compare-reading-a"></canvas>
+                  <p id="compare-reading-a" class="subtle-text"></p>
+                </div>
+                <div>
+                  <h4>Session B</h4>
+                  <div class="comparison-preview">
+                    <video id="compare-video-b" class="comparison-video" preload="metadata" muted playsinline aria-label="Session B video preview" hidden></video>
+                    <p id="compare-media-b" class="subtle-text"></p>
+                  </div>
+                  <canvas id="compare-chart-b" width="520" height="160" class="analytics-chart-canvas" role="img" aria-label="Session B aligned joint angle chart" aria-describedby="compare-help compare-reading-b"></canvas>
+                  <p id="compare-reading-b" class="subtle-text"></p>
+                </div>
+              </div>
+            </div>
+          </section>
 
           <!-- Session List -->
           <div class="saved-sessions-list" id="saved-sessions-list">

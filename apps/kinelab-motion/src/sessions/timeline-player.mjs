@@ -1,8 +1,21 @@
 /**
  * Timeline playback controller for recorded motion sessions.
  * Supports synchronized HTML5 Video element playback alongside frame-accurate
- * skeletal landmark and joint telemetry telemetry rendering.
+ * skeletal landmark and joint telemetry rendering.
  */
+
+// Recorded frames are sorted by elapsed time. Last equal timestamp wins.
+export function frameIndexAtOrBefore(frames, timeMs) {
+  let lo = 0, hi = frames.length;
+  while (lo < hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (frames[mid].timeMs <= timeMs) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo - 1;
+}
+
+const identityClock = { toSessionMs: t => t, toVideoMs: t => t };
 
 export class TimelinePlayer {
   constructor() {
@@ -18,6 +31,7 @@ export class TimelinePlayer {
     this.videoEl = null;
     this._videoHandlers = null;
     this._videoFrameCallbackId = 0;
+    this.videoClock = identityClock;
     // True when the attached video failed to play and the RAF clock drives playback instead.
     this._rafFallback = false;
   }
@@ -26,30 +40,20 @@ export class TimelinePlayer {
     return Boolean(this.videoEl) && !this._rafFallback;
   }
 
-  attachVideoElement(videoEl) {
+  attachVideoElement(videoEl, clock = identityClock) {
     this.detachVideoElement();
     if (!videoEl) return;
 
     this.videoEl = videoEl;
+    this.videoClock = clock;
     this.videoEl.playbackRate = this.playbackSpeed;
 
     const onTimeUpdate = () => {
       if (!this.session || !this.session.frames || !this.session.frames.length) return;
       if (this._rafFallback) return;
-      const targetMs = (this.videoEl.currentTime || 0) * 1000;
-      const frames = this.session.frames;
-
-      // Find frame matching or immediately preceding targetMs
-      let bestIdx = 0;
-      for (let i = 0; i < frames.length; i++) {
-        if (frames[i].timeMs <= targetMs) {
-          bestIdx = i;
-        } else {
-          break;
-        }
-      }
-
-      this.currentFrameIdx = bestIdx;
+      const targetMs = clock.toSessionMs((this.videoEl.currentTime || 0) * 1000);
+      if (!Number.isFinite(targetMs)) return;
+      this.currentFrameIdx = Math.max(0, frameIndexAtOrBefore(this.session.frames, targetMs));
       this.playbackTimeMs = targetMs;
       this.notify();
     };
@@ -107,6 +111,7 @@ export class TimelinePlayer {
 
   detachVideoElement() {
     this._rafFallback = false;
+    this.videoClock = identityClock;
     if (!this.videoEl || !this._videoHandlers) {
       this.videoEl = null;
       return;
@@ -187,7 +192,7 @@ export class TimelinePlayer {
     this.currentFrameIdx = 0;
     this.playbackTimeMs = 0;
     if (this._videoDriven()) {
-      this.videoEl.currentTime = 0;
+      this._seekVideo(0);
     }
     this.notify();
   }
@@ -201,17 +206,29 @@ export class TimelinePlayer {
   }
 
   seek(index) {
-    if (!this.session || !this.session.frames.length) return;
+    if (!this.session || !this.session.frames.length || !Number.isFinite(index)) return;
     const clamped = Math.max(0, Math.min(this.session.frames.length - 1, Math.floor(index)));
     this.currentFrameIdx = clamped;
     const targetMs = this.session.frames[clamped].timeMs;
     this.playbackTimeMs = targetMs;
-
-    if (this._videoDriven()) {
-      this.videoEl.currentTime = targetMs / 1000;
-    }
-
+    this._seekVideo(targetMs);
     this.notify();
+  }
+
+  /** Seek exactly on the telemetry clock; presenting a prior frame does not snap PTS. */
+  seekTime(timeMs) {
+    const frames = this.session?.frames;
+    if (!frames?.length || !Number.isFinite(timeMs) || timeMs < 0) return;
+    this.currentFrameIdx = Math.max(0, frameIndexAtOrBefore(frames, timeMs));
+    this.playbackTimeMs = timeMs;
+    this._seekVideo(timeMs);
+    this.notify();
+  }
+
+  _seekVideo(timeMs) {
+    if (!this._videoDriven()) return;
+    const targetMs = this.videoClock.toVideoMs(timeMs);
+    if (Number.isFinite(targetMs)) this.videoEl.currentTime = targetMs / 1000;
   }
 
   step(direction = 1) {

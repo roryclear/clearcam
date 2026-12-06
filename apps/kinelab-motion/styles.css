@@ -402,6 +402,21 @@ a { color: inherit; text-decoration: none; }
 .analytics-chart-canvas { width: 100%; height: 160px; background: #080e18; border: 1px solid #1d2b3e; border-radius: 8px; display: block; }
 
 .analytics-actions { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; flex-wrap: wrap; gap: 10px; }
+.session-comparison { border-block: 1px solid #293a53; padding: 12px 0; }
+.session-comparison h3, .session-comparison h4 { margin: 0 0 8px; }
+.session-comparison .action-group { align-items: end; }
+.session-comparison .action-group label { display: grid; gap: 5px; max-width: 100%; }
+.session-comparison select { max-width: min(100%, 18rem); }
+#compare-position { display: block; margin: 6px 0 14px; width: 100%; }
+.comparison-panes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.comparison-preview { display: grid; place-items: center; background: #080e18; margin-bottom: 8px; }
+.comparison-panes:has(video:not([hidden])) .comparison-preview { aspect-ratio: 16 / 9; }
+.comparison-preview p { padding: 0 12px; text-align: center; }
+.comparison-preview p:empty { display: none; }
+.comparison-video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; }
+.comparison-video[hidden] { display: none; }
+.comparison-panes canvas { height: auto; }
+@media (max-width: 640px) { .comparison-panes { grid-template-columns: minmax(0, 1fr); } }
 .action-group { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .saved-sessions-list { display: grid; gap: 8px; margin-top: 14px; }

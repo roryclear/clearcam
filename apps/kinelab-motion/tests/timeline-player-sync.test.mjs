@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TimelinePlayer } from '../src/sessions/timeline-player.mjs';
+import { compareSessions } from '../src/sessions/session-compare.mjs';
+import { alignedSessions } from './fixtures/aligned-sessions.mjs';
 
 class MockVideoElement {
   constructor() {
@@ -112,4 +114,30 @@ test('TimelinePlayer updates frame on video timeupdate events', () => {
   video.currentTime = 0.95;
   video._emit('timeupdate');
   assert.equal(notifiedFrame.index, 2); // 600ms <= 950ms < 1000ms
+});
+
+test('aligned seek uses the exact shared position, not the previous frame time, for video', () => {
+  const [a, b] = alignedSessions();
+  const alignment = compareSessions(a, b, 'leftKnee', 'time');
+  const player = new TimelinePlayer();
+  const video = new MockVideoElement();
+  player.loadSession(b);
+  player.attachVideoElement(video, alignment.videoClocks.b);
+  player.seekTime(alignment.at(125).b.timeMs);
+  assert.equal(video.currentTime, 0.425);
+  assert.equal(player.playbackTimeMs, 325);
+  assert.equal(player.getCurrentFrame().timeMs, 320);
+  video._emit('seeked');
+  assert.equal(player.getCurrentFrame().timeMs, 320, 'video events map back to telemetry time');
+  player.seek(4);
+  assert.equal(video.currentTime, 0.46, 'frame stepping uses the same video clock');
+});
+
+test('telemetry-only time seek preserves the requested timestamp between samples', () => {
+  const player = new TimelinePlayer();
+  player.loadSession(mockSession);
+  assert.equal(typeof player.seekTime, 'function');
+  player.seekTime(500);
+  assert.equal(player.getCurrentFrame().timeMs, 300);
+  assert.equal(player.playbackTimeMs, 500);
 });

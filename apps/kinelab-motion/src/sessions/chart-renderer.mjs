@@ -32,7 +32,7 @@ export class ChartRenderer {
     this.ctx = canvas.getContext('2d');
   }
 
-  render({ frames = [], jointKey = 'leftKnee', currentFrameIdx = 0, windowEndMs, angleConvention = 'interior', pixelRatio = 1 } = {}) {
+  render({ frames = [], jointKey = 'leftKnee', currentFrameIdx = 0, windowEndMs, angleConvention = 'interior', pixelRatio = 1, alignedAxis } = {}) {
     const width = this.canvas.width / pixelRatio;
     const height = this.canvas.height / pixelRatio;
     const { ctx } = this;
@@ -47,7 +47,7 @@ export class ChartRenderer {
     }
 
     const left = 39, right = width - 28, top = 14, bottom = height - 23;
-    const end = live ? windowEndMs : Math.max(1, frames.at(-1).timeMs);
+    const end = live ? windowEndMs : alignedAxis?.extent ?? Math.max(1, frames.at(-1).timeMs);
     const start = live ? end - LIVE_WINDOW_MS : 0;
     const x = time => left + (time - start) / (end - start) * (right - left);
     const y = angle => bottom - angle / 180 * (bottom - top);
@@ -69,6 +69,13 @@ export class ChartRenderer {
       ctx.fillText('−10 s', left, height - 5);
       ctx.fillText('−5 s', (left + right) / 2, height - 5);
       ctx.fillText('Now', right, height - 5);
+    } else if (alignedAxis) {
+      const labels = alignedAxis.mode === 'phase' ? ['Start · 0%', 'Turn · 50%', 'End · 100%']
+        : [0, end / 2, end].map(t => `${+(t / 1000).toFixed(3)} s`);
+      labels.forEach((label, i) => {
+        ctx.textAlign = ['left', 'center', 'right'][i];
+        ctx.fillText(label, [left - 10, x(end / 2), width - 6][i], height - 5);
+      });
     } else {
       // Bound tick density on long recordings; all labels remain within the axis.
       const seconds = Math.floor(end / 1000);
@@ -114,7 +121,7 @@ export class ChartRenderer {
     }
 
     if (!live) {
-      const cursor = x(frames[currentFrameIdx]?.timeMs ?? 0);
+      const cursor = x(alignedAxis?.position ?? frames[currentFrameIdx]?.timeMs ?? 0);
       ctx.strokeStyle = '#f2bfd0';
       ctx.lineWidth = 1.5;
       ctx.setLineDash([3, 3]);

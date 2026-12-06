@@ -45,7 +45,7 @@ import { ChartRenderer, LiveAngleHistory } from './sessions/chart-renderer.mjs';
 import { exportToCSV, exportToJSON, exportRepsToCSV, downloadFile } from './sessions/export-helpers.mjs';
 import { RepTracker, analyzeReps, summarizeSession, profileFor, countedReps } from './exercises/rep-analysis.mjs';
 import { offlineSessionFrames, stripRawAngles } from './sessions/offline-analysis.mjs';
-import { compareSessions } from './sessions/session-compare.mjs';
+import { SessionComparisonView } from './sessions/session-comparison-view.mjs';
 import { defaultAudioSynthesizer } from './integrations/audio-cues.mjs';
 import { defaultVideoStore } from './sessions/video-store.mjs';
 
@@ -1323,7 +1323,7 @@ function updateSessionsList() {
       fillSelect(sel, index.map(item => [
         item.id,
         `${String(item.exerciseId).toUpperCase()} · ${item.recordedAt ? new Date(item.recordedAt).toLocaleString() : item.id}`,
-      ]));
+      ]), 'Choose a session');
       if (index.some(item => item.id === prev)) sel.value = prev;
     }
   }
@@ -1427,8 +1427,7 @@ function forgetSessionReferences(ids = null) {
     overlay.setGhostPose(null);
     appState.ghostSessionId = null;
   }
-  const result = el('compare-result');
-  if (result) result.textContent = '';
+  comparisonView?.clear();
   if (!ids || ids.has(appState.currentSessionViewing?.id)) resetReplayView('No session selected.');
   else updateSessionsList();
 }
@@ -1673,18 +1672,12 @@ if (baselineBtn) {
   });
 }
 
-const compareBtn = document.getElementById('compare-btn');
-if (compareBtn) {
-  compareBtn.addEventListener('click', () => {
-    const resultEl = document.getElementById('compare-result');
-    const a = storage.getSession(document.getElementById('compare-a')?.value);
-    const b = storage.getSession(document.getElementById('compare-b')?.value);
-    if (!a || !b) { if (resultEl) resultEl.textContent = 'Save at least two sessions to compare.'; return; }
-    const r = compareSessions(a, b, nodes.chartJointSelect.value);
-    const fmt = v => (v === null || v === undefined ? '—' : `${v}°`);
-    if (resultEl) resultEl.textContent = `Δ reps ${r.repDelta > 0 ? '+' : ''}${r.repDelta} · Δ duration ${Math.round(r.durationDeltaMs / 100) / 10}s · mean angle Δ ${fmt(r.meanDeltaDeg)} · max angle Δ ${fmt(r.maxDeltaDeg)} (${r.frameCountA} vs ${r.frameCountB} frames)`;
-  });
-}
+// Experimental fixture inspection; never activate it by default or on a hosted build.
+const alignedCompare = ['localhost', '127.0.0.1', '[::1]'].includes(globalThis.location?.hostname) &&
+  new URLSearchParams(globalThis.location.search).get('PT_ALIGNED_COMPARE') === '1';
+const comparisonView = alignedCompare ? new SessionComparisonView(el('session-comparison'), {
+  storage, videoStore, jointSelect: nodes.chartJointSelect,
+}) : null;
 
 nodes.analysisMode.addEventListener('change', () => {
   switchExercise(nodes.analysisMode.value);
@@ -1714,13 +1707,14 @@ nodes.openRecordingsBtn.addEventListener('click', () => {
   if (!nodes.analyticsDrawer.hidden) {
     updateSessionsList();
     nodes.analyticsDrawer.scrollIntoView({ behavior: 'smooth' });
-  }
+  } else comparisonView?.clear();
 });
 
 nodes.closeAnalyticsBtn.addEventListener('click', () => {
   nodes.analyticsDrawer.hidden = true;
   nodes.analyticsDrawer.classList.remove('open');
   player.pause();
+  comparisonView?.clear();
 });
 
 nodes.playPauseBtn.addEventListener('click', () => player.toggle());
