@@ -171,6 +171,25 @@ a { color: inherit; text-decoration: none; }
 .app-message { font-size: 11px; color: #9bafc3; min-height: 24px; line-height: 1.5; margin: 8px 2px 0; }
 .app-message.is-error { color: #ffb5ae; }
 
+/* Static education, separate from the camera and its status. */
+.education-panel {
+  margin: 10px 0; border: 1px solid #324257; border-radius: 10px;
+  background: #121c2b; color: #d7e0ef; font-size: .875rem; line-height: 1.5;
+}
+.education-panel summary { min-height: 44px; padding: 11px 14px; font-weight: 700; color: #eef4ff; cursor: pointer; }
+.education-panel summary:focus-visible { outline: 2px solid #88f5df; outline-offset: 2px; border-radius: 10px; }
+.education-panel__body { padding: 0 14px 14px; overflow-wrap: anywhere; }
+.education-panel__note { margin: 0 0 14px; padding: 8px 12px; border-inline-start: 2px solid #6caeab; background: #19283b; }
+.education-panel h3, .education-panel h4 { margin: 0 0 6px; color: #eef4ff; }
+.education-panel figure { margin: 0 0 12px; }
+.education-panel img { display: block; width: min(100%, 360px); height: auto; border-radius: 6px; }
+.education-panel figcaption { margin-top: 4px; color: #b9c9de; }
+.education-panel dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 12px; margin: 0 0 16px; }
+.education-panel dt { font-weight: 700; color: #eef4ff; }
+.education-panel dd { margin: 2px 0 0; }
+.education-panel ul { margin: 0; padding-inline-start: 18px; }
+.education-panel a { display: inline-flex; align-items: center; min-height: 44px; color: #9ff0e0; text-decoration: underline; text-underline-offset: .15em; }
+
 /* Telemetry Sidebar */
 .telemetry-panel { padding: 20px 18px 18px; }
 .telemetry-heading { display: flex; align-items: center; justify-content: space-between; }

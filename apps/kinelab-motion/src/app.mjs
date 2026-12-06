@@ -36,6 +36,7 @@ import { MediaPipeRunner } from './tracking/mediapipe-runner.mjs';
 import { OverlayRenderer } from './overlays/overlay-renderer.mjs';
 import { defaultExerciseRegistry } from './exercises/exercise-registry.mjs';
 import { advanceMeasuredExercise } from './exercises/measured-exercise.mjs';
+import { renderMotionEducation } from './education/education-panel.mjs';
 import { defaultSettingsManager } from './settings/settings-manager.mjs';
 import { SessionRecorder } from './sessions/session-recorder.mjs';
 import { defaultSessionStorage } from './sessions/session-storage.mjs';
@@ -82,6 +83,8 @@ const nodes = {
 
   // Quick Controls
   analysisMode: el('analysis-mode'),
+  educationContent: el('motion-education-content'),
+  educationFallback: el('motion-education-fallback'),
   setupControls: el('camera-setup-controls'),
   setupCue: el('camera-setup-cue'),
   setupSide: el('camera-setup-side'),
@@ -573,6 +576,7 @@ function switchExercise(exerciseId) {
   appState.setupProfile = cameraSetupProfile(exerciseId);
   resetCameraSetup(true);
   if (nodes.analysisMode.value !== exerciseId) nodes.analysisMode.value = exerciseId;
+  renderMotionEducation(nodes.educationContent, nodes.educationFallback, exerciseId);
 
   if (exerciseId === 'free') {
     appState.activeExerciseInstance = null;

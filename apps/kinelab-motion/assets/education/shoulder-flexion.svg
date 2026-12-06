@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 150">
+  <title>Side view: shoulder flexion in the sagittal plane</title>
+  <rect width="360" height="150" rx="6" fill="#0b1523"/>
+  <g fill="none" stroke="#8ca6c1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M114 54a14 14 0 1 1 19-19l7 8h-6l-2 9-9 2v10m-10-9-4 12-2 54h24l-3-27 5-26-10-4"/>
+  </g>
+  <path d="M122 69l10 49" fill="none" stroke="#8ca6c1" stroke-width="3" stroke-dasharray="4 5"/>
+  <g fill="none" stroke="#9ff0e0" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M122 69l61-23" stroke-width="4"/>
+    <path d="M146 121q48-17 48-64m-7 7 7-7 5 9" stroke-width="2.5"/>
+    <circle cx="122" cy="69" r="6" fill="#0b1523" stroke-width="3"/>
+  </g>
+  <g font-family="system-ui, sans-serif">
+    <text x="226" y="47" fill="#eef4ff" font-size="15" font-weight="700">SIDE VIEW</text>
+    <text x="226" y="70" fill="#d7e0ef" font-size="14">Sagittal plane</text>
+    <text x="226" y="102" fill="#9ff0e0" font-size="13">Arm lifts forward</text>
+  </g>
+</svg>

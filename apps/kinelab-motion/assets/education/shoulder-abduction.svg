@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 150">
+  <title>Front view: shoulder abduction in the frontal plane</title>
+  <rect width="360" height="150" rx="6" fill="#0b1523"/>
+  <g fill="none" stroke="#8ca6c1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="111" cy="40" r="14"/>
+    <path d="M111 54v10M80 66h62M90 68l4 55h34l4-55M80 66l-13 48"/>
+  </g>
+  <path d="M142 66l11 50" fill="none" stroke="#8ca6c1" stroke-width="3" stroke-dasharray="4 5"/>
+  <g fill="none" stroke="#9ff0e0" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M142 66l51-18" stroke-width="4"/>
+    <path d="M164 120q39-16 40-64m-7 7 7-7 5 9" stroke-width="2.5"/>
+    <circle cx="142" cy="66" r="6" fill="#0b1523" stroke-width="3"/>
+  </g>
+  <g font-family="system-ui, sans-serif">
+    <text x="226" y="47" fill="#eef4ff" font-size="15" font-weight="700">FRONT VIEW</text>
+    <text x="226" y="70" fill="#d7e0ef" font-size="14">Frontal plane</text>
+    <text x="226" y="102" fill="#9ff0e0" font-size="13">Arm lifts to the side</text>
+  </g>
+</svg>
