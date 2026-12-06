@@ -69,7 +69,7 @@ export async function openSocket(url) {
   };
 }
 
-export async function observe(warmupMs, observeMs, verifyStop = false) {
+export async function observe(warmupMs, observeMs, verifyStop = false, trackOverlay = false) {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const id = (name) => document.getElementById(name);
   for (let attempt = 0; attempt < 100 && document.readyState !== 'complete'; attempt++) await wait(50);
@@ -81,6 +81,8 @@ export async function observe(warmupMs, observeMs, verifyStop = false) {
   const modelChoice = id('model-choice');
   const fallback = id('cfg-track-autofallback');
   const record = { inference: [], render: [], drops: [], landmarks: [], overlay: [], detected: 0, staged: {} };
+  let pending = false;
+  if (trackOverlay) record.overlayWork = { offered: 0, superseded: 0, cleared: 0, drawn: 0, carryIn: false, carryOut: false, drawWithoutOffer: 0 };
   const runtime = [];
   const methods = [];
   let t0, deadline;
@@ -117,10 +119,32 @@ export async function observe(warmupMs, observeMs, verifyStop = false) {
     if (n > 0 && inWindow(performance.now())) record.drops.push(n);
   });
   after(perf, 'recordPipelineLatency', (_, [stage, ms, clock]) => {
-    if (record[stage] && Number.isFinite(ms) && ms >= 0 && inWindow(performance.now())) {
+    const retained = inWindow(performance.now());
+    if (trackOverlay && stage === 'overlay') {
+      if (retained) {
+        record.overlayWork.drawn++;
+        if (!pending) record.overlayWork.drawWithoutOffer++;
+        record.overlayWork.carryOut = false;
+      }
+      pending = false;
+    }
+    if (record[stage] && Number.isFinite(ms) && ms >= 0 && retained) {
       record[stage].push([ms, clock]);
     }
   });
+  if (trackOverlay) {
+    const { PoseInterpolator } = await import('/src/filters/pose-interpolator.mjs');
+    const markTarget = (next) => {
+      if (inWindow(performance.now())) {
+        if (next) record.overlayWork.offered++;
+        if (pending) record.overlayWork[next ? 'superseded' : 'cleared']++;
+        record.overlayWork.carryOut = next;
+      }
+      pending = next;
+    };
+    after(PoseInterpolator.prototype, 'setTarget', (_, [landmarks]) => markTarget(Boolean(landmarks)));
+    after(PoseInterpolator.prototype, 'reset', () => markTarget(false));
+  }
   const runner = MediaPipeRunner.prototype;
   after(runner, 'initialize', (r, _, promise) => {
     if (verifyStop) activeRunner = r;
@@ -159,10 +183,12 @@ export async function observe(warmupMs, observeMs, verifyStop = false) {
     await wait(warmupMs);
     if (document.visibilityState !== 'visible' || !document.hasFocus()) throw new Error('Benchmark tab no longer foreground');
     const playbackBefore = video.getVideoPlaybackQuality();
+    if (trackOverlay) record.overlayWork.carryIn = record.overlayWork.carryOut = pending;
     const startUtcMs = Date.now();
     t0 = performance.now();
     deadline = t0 + observeMs;
     while (performance.now() < deadline) await wait(Math.max(0, deadline - performance.now()));
+
     const endUtcMs = startUtcMs + observeMs;
     const playbackAfter = video.getVideoPlaybackQuality();
     const playback = {
