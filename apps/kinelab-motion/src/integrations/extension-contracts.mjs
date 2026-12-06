@@ -10,6 +10,7 @@ export const FEATURE_FLAGS = Object.freeze({
   THREE_VRM_AVATAR: 'three_vrm_avatar',
   MOVEMENT_CHALLENGES: 'movement_challenges',
   MOTION_PAINTING: 'motion_painting',
+  PT_FILTER_EXPERIMENT: 'pt_filter_experiment',
 });
 
 /**
@@ -48,6 +49,7 @@ export class ExtensionManager {
       [FEATURE_FLAGS.THREE_VRM_AVATAR, false],
       [FEATURE_FLAGS.MOVEMENT_CHALLENGES, false],
       [FEATURE_FLAGS.MOTION_PAINTING, false],
+      [FEATURE_FLAGS.PT_FILTER_EXPERIMENT, false],
     ]);
     this.extensions = new Map();
   }

@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "sourceSplit": "development",
+  "recipeSha256": "9b4670144935654a46a57d6d6e02637fbb54435e8b481394c87374fd2d8d2e4b",
+  "inputSha256": {
+    "still": "c9cce5c8e49d3e0dd95e0a451841f84739c8ba61ad73b00b308d091f3862fc26",
+    "fast": "8a6c1c3a8f97d0e454e1a9476a7a710f215120e7ea13b52289920ca89d92b782",
+    "irregular": "31e5f66e932019ca33e0fa9e874fabeba405cbf93f90170306d6d3a34e131981",
+    "gaps": "3749fadd252fad5912dbe38c3220f535790d0a7af922b28e77f11847128178e8"
+  },
+  "selected": {
+    "kalman": {
+      "accelerationSd": 2,
+      "measurementSd": 0.004
+    },
+    "adaptive": {
+      "restMs": 80,
+      "motionMs": 12
+    }
+  }
+}

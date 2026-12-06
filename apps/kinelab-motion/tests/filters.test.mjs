@@ -3,6 +3,70 @@ import assert from 'node:assert/strict';
 import { OneEuroFilter, LowPassFilter } from '../src/filters/one-euro-filter.mjs';
 import { OutlierFilter } from '../src/filters/outlier-filter.mjs';
 import { PoseFilter } from '../src/filters/pose-filter.mjs';
+import { ExtensionManager, FEATURE_FLAGS } from '../src/integrations/extension-contracts.mjs';
+
+async function experimentModule() {
+  const module = import('../src/filters/measurement-filter-experiment.mjs');
+  await assert.doesNotReject(module, 'The flag-gated experimental measurement filter must be available');
+  return module;
+}
+
+const candidates = {
+  kalman: { accelerationSd: 6, measurementSd: 0.004 },
+  adaptive: { restMs: 160, motionMs: 24 },
+};
+
+async function experiment(algorithm) {
+  const { createMeasurementFilterExperiment } = await experimentModule();
+  const flags = new ExtensionManager();
+  flags.setFeatureEnabled(FEATURE_FLAGS.PT_FILTER_EXPERIMENT, true);
+  return createMeasurementFilterExperiment(flags, algorithm, candidates[algorithm]);
+}
+
+test('measurement-filter experiment does not construct a filter by default', async () => {
+  const { createMeasurementFilterExperiment } = await experimentModule();
+  assert.equal(createMeasurementFilterExperiment(new ExtensionManager(), 'kalman', candidates.kalman), null);
+});
+
+for (const algorithm of Object.keys(candidates)) {
+  test(`${algorithm} preserves a constant point across irregular cadence`, async () => {
+    const filter = await experiment(algorithm);
+    for (const time of [0, 11, 53, 86, 104]) {
+      assert.deepEqual(filter.filter(0.4, 0.6, time), { x: 0.4, y: 0.6 });
+    }
+  });
+
+  test(`${algorithm} smooths small oscillation without freezing a real step`, async () => {
+    const filter = await experiment(algorithm);
+    filter.filter(0.4, 0.6, 0);
+    const nudge = filter.filter(0.403, 0.6, 33);
+    assert.ok(nudge.x > 0.4 && nudge.x < 0.403, `Unsmoothed or frozen: ${nudge.x}`);
+    for (const time of [66, 99, 132, 165, 198, 231]) {
+      const { x } = filter.filter(0.5, 0.6, time);
+      if (time === 231) assert.ok(Math.abs(x - 0.5) < 0.012, `Step did not settle: ${x}`);
+    }
+  });
+
+  test(`${algorithm} withholds absent points and invalid time without carrying state through loss`, async () => {
+    const filter = await experiment(algorithm);
+    for (const [x, y, time] of [[null, 0.2, 20], [0.9, NaN, 20], [0.9, 0.2, NaN], [0.9, 0.2, 10], [0.9, 0.2, 9]]) {
+      filter.filter(0.1, 0.2, 10);
+      assert.equal(filter.filter(x, y, time), null);
+      assert.deepEqual(filter.filter(0.7, 0.8, 33), { x: 0.7, y: 0.8 });
+      filter.reset();
+    }
+    filter.filter(0.1, 0.2, 0);
+    assert.deepEqual(filter.filter(0.9, 0.8, 401), { x: 0.9, y: 0.8 });
+  });
+}
+
+test('bounded Kalman limits estimate displacement even after high-speed reversals', async () => {
+  const filter = await experiment('kalman');
+  for (const [i, observation] of [0.1, 0.3, 0.5, 0.7, 0.9, 0.2, 0.05].entries()) {
+    const { x } = filter.filter(observation, 0.5, i * 40);
+    assert.ok(Math.abs(x - observation) <= 0.060001);
+  }
+});
 
 test('LowPassFilter initializes and averages sequential values', () => {
   const lpf = new LowPassFilter(0.5);

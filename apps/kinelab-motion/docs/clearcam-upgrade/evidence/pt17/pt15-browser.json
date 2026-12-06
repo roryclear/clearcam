@@ -1,0 +1,12 @@
+{
+  "browser": "Chrome/158.0.8127.108",
+  "occlusion": "Low landmark confidence",
+  "recovery": "Recovering tracking · Hold in view",
+  "invalidClock": "Invalid frame timing · Tracking paused",
+  "stale": "No new camera frame · Tracking paused",
+  "predictedSkeletonSeparated": true,
+  "interruptedAttemptsCounted": 0,
+  "reps": 1,
+  "recordedFrames": 184,
+  "consoleErrors": []
+}

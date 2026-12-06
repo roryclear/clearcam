@@ -4,6 +4,45 @@ import { SquatExercise } from '../src/exercises/squat-exercise.mjs';
 import { SitToStandExercise } from '../src/exercises/sit-to-stand-exercise.mjs';
 import { PoseFilter } from '../src/filters/pose-filter.mjs';
 
+async function filterBench() {
+  const module = import('../bench/filter-bench.mjs');
+  await assert.doesNotReject(module, 'The filter comparison harness must be available');
+  return module;
+}
+
+test('filter bench: loss and outlier holds are missing in every measurement arm', async () => {
+  const { prepareObservations, replayFilter } = await filterBench();
+  const points = (x = 0.6) => [{ x: 0.5, y: 0.3, visibility: 1 },
+    { x: 0.5, y: 0.5, visibility: 1 }, { x, y: 0.5, visibility: 1 }];
+  const trace = { width: 1280, height: 720, frames: Array.from({ length: 11 }, (_, i) => ({
+    timeMs: i * 33, truthDeg: 90, hold: false,
+    points: i === 3 ? null : points(i === 7 ? 0.98 : 0.6),
+    unsupported: i === 3 ? 'drop' : i === 7 ? 'injected-outlier' : null,
+  })) };
+  const accepted = prepareObservations(trace);
+  for (const [name, options] of Object.entries({ raw: {}, oneEuro: {},
+    kalman: { accelerationSd: 6, measurementSd: 0.004 }, adaptive: { restMs: 160, motionMs: 24 } })) {
+    const rows = replayFilter(trace, accepted, name, options);
+    assert.deepEqual(rows.map(r => r.value), [null, null, 90, null, null, null, 90, null, null, null, 90], name);
+    assert.equal(rows[7].reason, 'stale-landmark', name);
+  }
+});
+
+test('filter bench: timing is signed and never interpolates across a lost observation', async () => {
+  const { scoreFilterTrial } = await filterBench();
+  const trace = { cycles: [{ startMs: 0, turnMs: 100, endMs: 200, restDeg: 150, peakDeg: 50 }],
+    frames: [150, 125, 100, 75, 50, 75, 100, 125, 150].map((truthDeg, i) => ({
+      timeMs: 25 * i, truthDeg, unsupported: null, hold: false,
+    })) };
+  const rows = [150, 140, 115, 90, 65, 60, 85, null, 135].map(value => ({ value, reason: value === null ? 'recovering' : null }));
+  const trial = scoreFilterTrial(trace, rows);
+  assert.equal(trial.coverage.observableValid, 8);
+  assert.equal(trial.crossings.eligible, 2);
+  assert.deepEqual(trial.crossings.delaysMs, [15]);
+  assert.equal(trial.peaks.eligible, 1);
+  assert.deepEqual(trial.peaks.errorsDeg, []); // 8/9 < 90%, even though a finite extremum exists
+});
+
 /**
  * Synthetic kinematics benchmark modeled after UI-PRMD and RepCount datasets.
  * Evaluates repetition counting fidelity, temporal hysteresis, and noise tolerance.
