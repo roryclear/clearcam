@@ -104,7 +104,7 @@
               <button type="button" id="record-button" class="btn btn-record" aria-describedby="recording-help" disabled><span class="rec-dot">●</span> <span>Record session</span></button>
               <label><input type="checkbox" id="include-video" aria-describedby="recording-help" autocomplete="off" disabled /> Include camera video (no audio)</label>
             </div>
-            <div class="tiny-status" id="tracking-pill"><span class="tiny-dot"></span>Waiting for camera</div>
+            <div class="tiny-status" id="tracking-pill" role="status"><span class="tiny-dot" aria-hidden="true"></span>Waiting for camera</div>
           </div>
           <p class="helper-hint" id="recording-help">Record session saves movement telemetry (pose landmarks, angles and timing) in this browser. Check the box before each recording to also save camera video.</p>
 

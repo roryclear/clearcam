@@ -3,9 +3,109 @@ import assert from 'node:assert/strict';
 import { validateSettings, DEFAULT_SETTINGS } from '../src/settings/settings-schema.mjs';
 import { getJointAngles, getJointAngles3D, trackingStatus } from '../src/biomechanics/angle-calculations.mjs';
 import { defaultFramingAssistant } from '../src/tracking/framing-assistant.mjs';
+import { ViewOrientationEstimator } from '../src/biomechanics/view-orientation.mjs';
+import { selectFrameTime } from '../src/tracking/frame-clock.mjs';
+import { offlineSessionFrames } from '../src/sessions/offline-analysis.mjs';
 
 const pt2D = (x, y, visibility = 0.99) => ({ x, y, visibility, presence: 0.99 });
 const pt3D = (x, y, z, visibility = 0.99) => ({ x, y, z, visibility, presence: 0.99 });
+
+test('a missing torso clears yaw instead of lending the previous view to the next pose', () => {
+  const estimator = new ViewOrientationEstimator();
+  const torso = (x, z) => Object.assign(Array(33).fill(null), { 11: pt3D(0, 0, 0), 12: pt3D(x, 0, z) });
+  assert.equal(estimator.update(torso(0, 0.3), 100).yawDeg, 0);
+  assert.equal(estimator.update(null, 133).yawDeg, null);
+  assert.equal(estimator.update(torso(0.3, 0), 166).yawDeg, 90);
+});
+
+test('a duplicate capture timestamp is marked invalid even though inference needs monotonic time', () => {
+  const frame = selectFrameTime(133, { captureTime: 100 }, 100);
+  assert.ok(frame.timeMs > 100);
+  assert.equal(frame.issue, 'invalid-time');
+});
+
+test('offline analysis leaves a recorded withheld angle missing rather than filling it', () => {
+  const frames = [180, null, 90].map((leftKnee, i) => ({ timeMs: 33 * i, angles: { leftKnee }, rawAngles: { leftKnee } }));
+  assert.deepEqual(offlineSessionFrames(frames).frames.map(f => f.angles.leftKnee), [180, null, 90]);
+});
+
+test('side-on readings stay missing when the camera-side limb is ambiguous or unavailable', async () => {
+  const { MeasurementGate } = await import('../src/tracking/measurement-gate.mjs');
+  const gate = new MeasurementGate();
+  const points = Array.from({ length: 33 }, () => pt2D(0.5, 0.25));
+  for (const i of [23, 24]) points[i] = pt2D(0.5, 0.4);
+  for (const i of [25, 26]) points[i] = pt2D(0.5, 0.6);
+  for (const i of [27, 28]) points[i] = pt2D(0.5, 0.8);
+  let frameId = 0;
+  const sample = (observedLandmarks, landmarks = observedLandmarks) => gate.update({
+    context: { streamEpoch: 1, frameId: ++frameId, timeMs: frameId * 33, clock: 'capture', width: 640, height: 480 },
+    observedLandmarks, landmarks, view: { yawDeg: 5, observedYawDeg: 5 }, mode: '2d', exerciseId: 'squat', quality: 'good',
+  });
+  const ambiguous = sample(points);
+  assert.equal(ambiguous.joints.leftKnee.reason, 'ambiguous-side');
+  assert.equal(ambiguous.joints.rightKnee.value, null);
+  assert.equal(ambiguous.counterReason, 'ambiguous-side');
+
+  const leftNear = points.map((p, i) => [24, 26, 28].includes(i) ? { ...p, visibility: 0.81 } : p);
+  assert.equal(sample(leftNear).joints.leftKnee.reason, 'recovering');
+  assert.equal(sample(leftNear).angles.leftKnee, null);
+  const recovered = sample(leftNear);
+  assert.equal(recovered.angles.leftKnee, 180);
+  assert.equal(recovered.joints.rightKnee.reason, 'far-side');
+  assert.equal(recovered.counterSide, 'left');
+
+  const held = leftNear.map((p, i) => i === 27 ? { ...p, wasOutlier: true } : p);
+  assert.equal(sample(leftNear, held).joints.leftKnee.reason, 'stale-landmark');
+  const noSubstitute = sample(leftNear.map((p, i) => i === 27 ? { ...p, y: 1.1 } : p));
+  assert.equal(noSubstitute.joints.leftKnee.reason, 'clipped');
+  assert.equal(noSubstitute.angles.rightKnee, null);
+  assert.notEqual(noSubstitute.counterReason, null);
+  const rightNear = points.map((p, i) => [23, 25, 27].includes(i) ? { ...p, visibility: 0.81 } : p);
+  for (let i = 0; i < 4; i++) {
+    const switched = sample(rightNear);
+    assert.equal(switched.joints.rightKnee.value, null, 'a confidence reversal is not permission to switch legs');
+    assert.equal(switched.counterReason, 'ambiguous-side');
+  }
+});
+
+test('a fresh but collapsed raw joint cannot be rescued by filter history', async () => {
+  const { MeasurementGate } = await import('../src/tracking/measurement-gate.mjs');
+  const gate = new MeasurementGate();
+  const poses = Array.from({ length: 33 }, () => pt2D(0.5, 0.2));
+  poses[23] = pt2D(0.5, 0.4); poses[25] = pt2D(0.5, 0.6); poses[27] = pt2D(0.5, 0.8);
+  let frameId = 0;
+  const send = observedLandmarks => gate.update({
+    context: { streamEpoch: 1, frameId: ++frameId, timeMs: frameId * 33, clock: 'capture', width: 640, height: 480 },
+    observedLandmarks, landmarks: poses, mode: '2d', quality: 'good',
+  });
+  send(poses); send(poses);
+  assert.equal(send(poses).joints.leftKnee.value, 180);
+  const collapsed = poses.slice();
+  collapsed[27] = collapsed[25];
+  assert.deepEqual(send(collapsed).joints.leftKnee, { value: null, reason: 'geometry', source: null });
+});
+
+test('an exercise requires three compatible observations after a view interruption', async () => {
+  const { MeasurementGate } = await import('../src/tracking/measurement-gate.mjs');
+  const gate = new MeasurementGate();
+  const poses = Array.from({ length: 33 }, () => pt2D(0.5, 0.2));
+  for (const s of [0, 1]) {
+    poses[13 + s] = pt2D(0.4 + s * 0.2, 0.3);
+    poses[23 + s] = pt2D(0.4 + s * 0.2, 0.5);
+  }
+  let frameId = 0;
+  const send = observedYawDeg => gate.update({
+    context: { streamEpoch: 1, frameId: ++frameId, timeMs: frameId * 33, clock: 'capture', width: 640, height: 480 },
+    observedLandmarks: poses, landmarks: poses, view: { observedYawDeg }, mode: '2d',
+    quality: 'good', recommendedView: 'front', exerciseId: 'shoulder_abduction',
+  });
+  send(80); send(80);
+  assert.equal(send(80).counterReason, null);
+  assert.equal(send(45).counterReason, 'incompatible-view');
+  assert.equal(send(80).counterReason, 'recovering');
+  assert.equal(send(80).counterReason, 'recovering');
+  assert.equal(send(80).counterReason, null);
+});
 
 test('Integration: Settings schema defaults to view-aware angle calculations', () => {
   const settings = validateSettings({});

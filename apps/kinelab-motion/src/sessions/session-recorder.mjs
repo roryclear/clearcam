@@ -78,6 +78,7 @@ export class SessionRecorder {
   recordFrame({
     landmarks,
     angles,
+    measurement = null,
     rawAngles = null,
     timestampMs = performance.now(),
     phase = 'tracking',
@@ -85,6 +86,10 @@ export class SessionRecorder {
     reps = 0,
   }) {
     if (!this.isRecording) return;
+    if (measurement) {
+      ({ landmarks, angles } = measurement);
+      timestampMs = measurement.context.timeMs;
+    }
 
     // Compact landmark representation: array of [x, y, z, vis] or null
     let compactLandmarks = null;
@@ -111,10 +116,11 @@ export class SessionRecorder {
     };
     const cleanAngles = clean(angles);
     // Angles from unfiltered landmarks, for zero-phase re-analysis (offline-analysis.mjs).
-    const cleanRaw = rawAngles ? clean(rawAngles) : null;
+    const cleanRaw = rawAngles ? clean(measurement ? Object.fromEntries(Object.entries(angles)
+      .map(([key, value]) => [key, Number.isFinite(value) ? rawAngles[key] : null])) : rawAngles) : null;
 
     // Frame times come from the camera's capture clock, which can precede start() slightly.
-    const elapsedMs = Math.max(0, Math.round(timestampMs - this.startTimeMs));
+    const elapsedMs = Math.max(this.frames.at(-1)?.timeMs ?? 0, Math.round(timestampMs - this.startTimeMs));
 
     this.frames.push({
       timeMs: elapsedMs,

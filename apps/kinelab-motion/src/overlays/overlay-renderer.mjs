@@ -7,6 +7,7 @@ import { AngleArcRenderer } from './angle-arc-renderer.mjs';
 import { MotionTrails } from './motion-trails.mjs';
 import { GhostRenderer } from './ghost-renderer.mjs';
 import { drawDirectionArrows } from './direction-indicators.mjs';
+import { measurementReasonText } from '../tracking/measurement-gate.mjs';
 
 export class OverlayRenderer {
   constructor(canvas) {
@@ -25,6 +26,8 @@ export class OverlayRenderer {
   clear() {
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     this.trails.clear();
+    this.prevLandmarks = null;
+    this.prevTimestampMs = null;
   }
 
   /**
@@ -39,6 +42,7 @@ export class OverlayRenderer {
     const {
       landmarks = null,
       angles = {},
+      measurement = null, // live measurements are separate from the animated skeleton
       timestampMs = performance.now(),
       holdProgress = null, // { current, target } or null
       framing = null, // { status: 'optimal'|'partial'|'inadequate', guidance: string }
@@ -60,10 +64,10 @@ export class OverlayRenderer {
     const width = this.canvas.width;
     const height = this.canvas.height;
     const ctx = this.ctx;
+    const reason = measurement?.reason ?? measurement?.counterReason;
+    const guidance = reason ? { status: 'inadequate', guidance: measurementReasonText(reason) } : framing;
 
     ctx.clearRect(0, 0, width, height);
-
-    if (!landmarks && (!showGhost || !this.ghostPose)) return;
 
     // Normalizing projection function
     const project = p => ({
@@ -78,7 +82,10 @@ export class OverlayRenderer {
       GhostRenderer.drawGhost(ctx, this.ghostPose, project, { scale, alpha: 0.35 });
     }
 
-    if (!Array.isArray(landmarks) || landmarks.length === 0) return;
+    if (!Array.isArray(landmarks) || landmarks.length === 0) {
+      if (reason) this.drawFramingBanner(ctx, width, height, guidance, scale);
+      return;
+    }
 
     // 2. Motion trails
     if (showMotionTrails && !reducedMotion) {
@@ -103,9 +110,11 @@ export class OverlayRenderer {
       });
     }
 
-    // 5. Angle arcs
+    // 5. Angle arcs and numbers use the same camera observation, not render prediction.
+    const angleLandmarks = measurement ? measurement.landmarks : landmarks;
+    const angleValues = measurement ? measurement.angles : angles;
     if (showAngleArcs) {
-      AngleArcRenderer.drawArcs(ctx, landmarks, angles, project, {
+      AngleArcRenderer.drawArcs(ctx, angleLandmarks, angleValues, project, {
         scale,
         minVisibility,
       });
@@ -113,7 +122,7 @@ export class OverlayRenderer {
 
     // 6. Degree labels
     if (showDegreeLabels) {
-      AngleArcRenderer.drawLabels(ctx, landmarks, angles, project, width, height, {
+      AngleArcRenderer.drawLabels(ctx, angleLandmarks, angleValues, project, width, height, {
         scale,
         minVisibility,
       });
@@ -132,8 +141,8 @@ export class OverlayRenderer {
     }
 
     // 8. Body framing guidance banner (when framing is non-optimal)
-    if (framing && framing.status && framing.status !== 'optimal' && framing.guidance) {
-      this.drawFramingBanner(ctx, width, height, framing, scale);
+    if (guidance?.status !== 'optimal' && guidance?.guidance) {
+      this.drawFramingBanner(ctx, width, height, guidance, scale);
     }
   }
 

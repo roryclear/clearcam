@@ -166,7 +166,7 @@ function filterRun(t, x, dt, cutoffHz, order) {
  * @param {Object} [opts]
  */
 export function smoothSeriesOffline(t, x, {
-  cutoffHz = 6, order = 4, maxGapMs = 300, hampelWindowMs = 500, hampelSigma = 3, hampelMinScale = 1,
+  cutoffHz = 6, order = 4, maxGapMs = 300, hampelWindowMs = 500, hampelSigma = 3, hampelMinScale = 1, fillMissing = true,
 } = {}) {
   const n = x.length;
   if (n !== t.length || n < 3) return x.map(v => (Number.isFinite(v) ? v : null));
@@ -184,7 +184,8 @@ export function smoothSeriesOffline(t, x, {
   let r = 0;
   while (r < valid.length) {
     let e = r;
-    while (e + 1 < valid.length && t[valid[e + 1]] - t[valid[e]] <= maxGapMs) e++;
+    while (e + 1 < valid.length && (fillMissing || valid[e + 1] === valid[e] + 1) &&
+        t[valid[e + 1]] - t[valid[e]] <= maxGapMs) e++;
     const i0 = valid[r];
     const i1 = valid[e];
     const tr = t.slice(i0, i1 + 1);

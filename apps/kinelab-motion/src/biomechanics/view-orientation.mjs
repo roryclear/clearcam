@@ -37,11 +37,13 @@ export class ViewOrientationEstimator {
 
   reset() {
     this.yawDeg = null;
+    this.observedYawDeg = null;
     this.lastTs = null;
   }
 
   _visible(p) {
-    return p && Number.isFinite(p.x) && Number.isFinite(p.z) && (p.visibility ?? 1) >= this.minVisibility;
+    return p && Number.isFinite(p.x) && Number.isFinite(p.z) &&
+      (p.visibility ?? 1) >= this.minVisibility && (p.presence ?? 1) >= this.minVisibility;
   }
 
   /**
@@ -50,7 +52,8 @@ export class ViewOrientationEstimator {
    * @returns {{ yawDeg: number|null, sagittal2DWeight: number, frontal2DWeight: number }}
    */
   update(world, timestampMs) {
-    if (Array.isArray(world)) {
+    this.observedYawDeg = null;
+    if (Array.isArray(world) && Number.isFinite(timestampMs) && (this.lastTs === null || timestampMs > this.lastTs)) {
       const ls = world[JOINTS.leftShoulder];
       const rs = world[JOINTS.rightShoulder];
       // Shoulders are rarely occluded in either view; hips are used only as a fallback
@@ -62,6 +65,7 @@ export class ViewOrientationEstimator {
         if (this._visible(lh) && this._visible(rh)) sample = lateralYaw(lh, rh);
       }
       if (sample !== null) {
+        this.observedYawDeg = sample;
         if (this.yawDeg === null || this.lastTs === null) {
           this.yawDeg = sample;
         } else {
@@ -72,6 +76,7 @@ export class ViewOrientationEstimator {
         this.lastTs = timestampMs;
       }
     }
+    if (this.observedYawDeg === null) this.reset();
     return this.getWeights();
   }
 
@@ -80,9 +85,10 @@ export class ViewOrientationEstimator {
    * view; frontal-plane movement (e.g. shoulder abduction) in a front view.
    */
   getWeights() {
-    if (this.yawDeg === null) return { yawDeg: null, sagittal2DWeight: 0, frontal2DWeight: 0 };
+    if (this.yawDeg === null) return { yawDeg: null, observedYawDeg: null, sagittal2DWeight: 0, frontal2DWeight: 0 };
     return {
       yawDeg: Math.round(this.yawDeg * 10) / 10,
+      observedYawDeg: this.observedYawDeg,
       sagittal2DWeight: 1 - smoothstep(35, 55, this.yawDeg),
       frontal2DWeight: smoothstep(35, 55, this.yawDeg),
     };

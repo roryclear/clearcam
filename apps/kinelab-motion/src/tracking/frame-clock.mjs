@@ -23,11 +23,11 @@ const MAX_CLOCK_AGE_MS = 1000;
  * @param {number} nowMs callback time (performance.now() timeline)
  * @param {Object|null} metadata VideoFrameCallbackMetadata
  * @param {number} lastTimeMs previous frame time (-Infinity for none)
- * @returns {{ timeMs: number, clock: 'capture'|'presentation'|'callback' }}
+ * @returns {{ timeMs: number, clock: 'capture'|'presentation'|'callback', issue?: 'invalid-time' }}
  */
 export function selectFrameTime(nowMs, metadata, lastTimeMs = -Infinity) {
-  const plausible = t => Number.isFinite(t) && t <= nowMs + 1 && t >= nowMs - MAX_CLOCK_AGE_MS;
-  let timeMs = nowMs;
+  const plausible = t => Number.isFinite(t) && t >= 0 && t <= nowMs + 1 && t >= nowMs - MAX_CLOCK_AGE_MS;
+  let timeMs = Number.isFinite(nowMs) ? nowMs : (Number.isFinite(lastTimeMs) ? lastTimeMs : 0);
   let clock = 'callback';
   if (plausible(metadata?.captureTime)) {
     timeMs = metadata.captureTime;
@@ -36,8 +36,12 @@ export function selectFrameTime(nowMs, metadata, lastTimeMs = -Infinity) {
     timeMs = metadata.presentationTime;
     clock = 'presentation';
   }
-  if (Number.isFinite(lastTimeMs) && timeMs <= lastTimeMs) timeMs = lastTimeMs + 0.001;
-  return { timeMs, clock };
+  const adjusted = Number.isFinite(lastTimeMs) && timeMs <= lastTimeMs;
+  if (adjusted) timeMs = lastTimeMs + 0.001;
+  // A fallback is fine when no native clock is provided; it does not certify a bogus stamp.
+  const unusable = clock === 'callback' && (metadata?.captureTime != null || metadata?.presentationTime != null);
+  return adjusted || unusable || !Number.isFinite(nowMs) || nowMs < 0
+    ? { timeMs, clock, issue: 'invalid-time' } : { timeMs, clock };
 }
 
 /**

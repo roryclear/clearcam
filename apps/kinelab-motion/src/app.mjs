@@ -26,6 +26,7 @@ import { KinematicBoneFilter } from './filters/kinematic-filter.mjs';
 import { PoseInterpolator } from './filters/pose-interpolator.mjs';
 import { PerformanceMonitor } from './tracking/performance-monitor.mjs';
 import { supportsVideoFrameCallback, selectFrameTime, missedFrames, FrameSampler } from './tracking/frame-clock.mjs';
+import { MeasurementGate, MAX_MEASUREMENT_GAP_MS, imageLandmarkIssue, measurementReasonText, observedWorldLandmarks } from './tracking/measurement-gate.mjs';
 import { isLikelyMobile, resolveModelChoice, modelPreferenceAfterFallback } from './tracking/device-profile.mjs';
 import { DeviceLevel, correctImageRoll, correctWorldRoll } from './tracking/device-level.mjs';
 import { setAngleConvention, getAngleConvention, formatAngle, angleLabel, angleSpaceLabel } from './biomechanics/angle-convention.mjs';
@@ -34,6 +35,7 @@ import { AdaptiveController } from './tracking/adaptive-controller.mjs';
 import { MediaPipeRunner } from './tracking/mediapipe-runner.mjs';
 import { OverlayRenderer } from './overlays/overlay-renderer.mjs';
 import { defaultExerciseRegistry } from './exercises/exercise-registry.mjs';
+import { advanceMeasuredExercise } from './exercises/measured-exercise.mjs';
 import { defaultSettingsManager } from './settings/settings-manager.mjs';
 import { SessionRecorder } from './sessions/session-recorder.mjs';
 import { defaultSessionStorage } from './sessions/session-storage.mjs';
@@ -189,6 +191,7 @@ const rawKinematicFilter = new KinematicBoneFilter();
 const viewEstimator = new ViewOrientationEstimator();
 const repTracker = new RepTracker();
 const interpolator = new PoseInterpolator({ lambda: 32.0 });
+const measurementGate = new MeasurementGate();
 const perf = new PerformanceMonitor();
 const adaptive = new AdaptiveController();
 const runner = new MediaPipeRunner();
@@ -219,11 +222,10 @@ const appState = {
   lastVideoTime: -1,
   lastInferenceAt: -Infinity,
   FRAME_INTERVAL_MS: 28, // High-throughput ~35 FPS real-time motion tracking
-  lastAngles: null,
+  lastMeasurement: null,
+  frameId: 0,
   lastFraming: null,
   lastTilt: null, // { rollDeg, pitchDeg } from the gravity sensor, or null
-  lastWorldLandmarks: null,
-  lastSmoothedLandmarks: null,
   activeExerciseInstance: null,
   exerciseState: null,
   currentSessionViewing: null,
@@ -235,7 +237,6 @@ const appState = {
   ghostSessionId: null,
   fallbackSessionToken: null, // camera session whose faster-model fallback is loading
   lastUiAt: -Infinity, // DOM telemetry is throttled; pose math still runs every frame
-  lastView: null,
   useVideoFrameCallback: false, // inference runs per camera frame via requestVideoFrameCallback
   vfcHandle: 0,
   lastPresentedFrames: null,
@@ -315,7 +316,6 @@ function recordedLandmarks(landmarks) {
 function renderReplayTelemetry(frame) {
   renderTelemetry(frame.angles, null, null, true, 640, 480, {
     reliabilityLandmarks: recordedLandmarks(frame.landmarks),
-    view: null,
     replay: true,
   });
   renderSymmetry(frame.angles);
@@ -332,7 +332,7 @@ function announce(message, isError = false) {
   nodes.message.classList.toggle('is-error', isError);
 }
 
-function updateTrackingHUD(status, framing = null) {
+function updateTrackingHUD(status, framing = null, reason = null) {
   let text = status === 'good' ? 'Body visible · Tracking stable'
     : status === 'partial' ? 'Partial body · Angles may be missing'
     : status === 'lost' ? 'Move into frame · Full body needed'
@@ -347,9 +347,14 @@ function updateTrackingHUD(status, framing = null) {
     }
   }
 
-  nodes.trackingPill.lastChild.textContent = text;
-  nodes.trackingPill.classList.toggle('is-good', status === 'good' && (!framing || framing.status === 'optimal'));
-  nodes.trackingPill.classList.toggle('is-warning', status === 'partial' || status === 'lost' || Boolean(framing && framing.status !== 'optimal'));
+  if (reason) {
+    text = measurementReasonText(reason);
+    hudText = reason === 'no-pose' ? 'NO POSE' : reason === 'recovering' ? 'RECOVERING' : 'PAUSED';
+  }
+
+  if (nodes.trackingPill.lastChild.textContent !== text) nodes.trackingPill.lastChild.textContent = text;
+  nodes.trackingPill.classList.toggle('is-good', !reason && status === 'good' && (!framing || framing.status === 'optimal'));
+  nodes.trackingPill.classList.toggle('is-warning', Boolean(reason) || status === 'partial' || status === 'lost' || Boolean(framing && framing.status !== 'optimal'));
   nodes.hudState.textContent = hudText;
 }
 
@@ -376,25 +381,26 @@ function updateAngleDimUI(dimension = 'auto') {
 }
 
 function renderTelemetry(angles, smoothedLandmarks = null, worldLandmarks = null, use3DSegments = true, width = 640, height = 480, {
-  reliabilityLandmarks = smoothedLandmarks,
-  view = appState.lastView,
+  measurement = null,
+  reliabilityLandmarks = null,
   sources = null,
   yawAdjusted2D = false,
   replay = false,
 } = {}) {
-  const reliability = angleReliability(angles, reliabilityLandmarks, view);
+  const replayReliability = replay ? angleReliability(angles, reliabilityLandmarks, null) : null;
   for (const def of ANGLE_DEFINITIONS) {
     const { row, value, space } = angleRows.get(def.key);
     const measured = angles?.[def.key];
     const available = Number.isFinite(measured);
     value.textContent = formatAngle(def.key, measured);
     value.classList.toggle('unavailable', !available);
-    const sourceLabel = !available ? '' : replay ? 'Source not recorded'
+    const reason = measurement?.joints[def.key]?.reason;
+    const sourceLabel = !available ? measurementReasonText(reason) : replay ? 'Source not recorded'
       : angleSpaceLabel(sources?.[def.key], yawAdjusted2D && SAGITTAL_ANGLE_KEYS.includes(def.key));
     if (space.textContent !== sourceLabel) space.textContent = sourceLabel;
-    const rel = reliability[def.key];
-    row.classList.toggle('is-uncertain', Boolean(rel?.low));
-    row.title = rel?.reason ?? '';
+    const warning = measurementReasonText(reason) || replayReliability?.[def.key]?.reason || '';
+    row.classList.toggle('is-uncertain', Boolean(warning));
+    row.title = warning;
   }
 
   // Segment angles (Trunk & Shank) and Squat Alignment Evaluation. Phone roll adds 1:1 to
@@ -409,8 +415,9 @@ function renderTelemetry(angles, smoothedLandmarks = null, worldLandmarks = null
     ? calculateTrunkAngle3D(worldLandmarks)
     : calculateTrunkAngle(smoothedLandmarks, width, height);
   // Measure the shank on the more visible side; the occluded leg is unreliable side-on.
-  const shankSide = bilateralSide(angles, smoothedLandmarks, 'Knee') === 'right' ? 'right' : 'left';
-  const shank = use3DSegments && worldLandmarks
+  const kneeSide = bilateralSide(angles, smoothedLandmarks, 'Knee');
+  const shankSide = kneeSide === 'right' ? 'right' : 'left';
+  const shank = !kneeSide ? null : use3DSegments && worldLandmarks
     ? calculateShankAngle3D(worldLandmarks, shankSide)
     : calculateShankAngle(smoothedLandmarks, width, height, shankSide);
 
@@ -533,6 +540,7 @@ function renderRepLog(rep) {
 function switchExercise(exerciseId) {
   const cfg = settings.update({ exercise: { activeExercise: exerciseId } });
   resetRepLog(exerciseId);
+  measurementGate.reset();
   if (nodes.analysisMode.value !== exerciseId) nodes.analysisMode.value = exerciseId;
 
   if (exerciseId === 'free') {
@@ -561,22 +569,23 @@ function switchExercise(exerciseId) {
   }
 }
 
-function handleExerciseFrame(landmarks, angles, width, height, timestampMs, trackingQuality) {
+function handleExerciseFrame(measurement) {
   if (!appState.activeExerciseInstance) return;
 
   const prevState = appState.exerciseState;
-  const nextState = appState.activeExerciseInstance.update(prevState, {
-    landmarks,
-    angles,
-    width,
-    height,
-    timestampMs,
-    trackingQuality,
-  });
+  const result = advanceMeasuredExercise(appState.activeExerciseInstance, prevState, measurement);
+  const nextState = result.state;
   appState.exerciseState = nextState;
 
-  const finishedRep = repTracker.update({ angles, landmarks, timestampMs, reps: nextState.reps, status: nextState.status });
+  const finishedRep = repTracker.update({ angles: result.angles, landmarks: result.landmarks,
+    timestampMs: measurement.context.timeMs, reps: nextState.reps, status: nextState.status });
   if (finishedRep) renderRepLog(finishedRep);
+  if (result.paused) {
+    nodes.feedback.textContent = result.guidance;
+    nodes.dynamicTelemetry.replaceChildren();
+    if (appState.activeExerciseInstance.type === 'hold') nodes.repCount.textContent = '—';
+    return;
+  }
 
   // Sound cues on rep completion, depth target, or milestone
   if (settings.get().exercise.audioCues) {
@@ -592,7 +601,7 @@ function handleExerciseFrame(landmarks, angles, width, height, timestampMs, trac
 
   // Update Telemetry Display (throttled, but always on a rep change)
   const repChanged = nextState.reps !== prevState?.reps;
-  if (!appState.uiDue && !repChanged) return;
+  if (!appState.uiDue && !repChanged && prevState.status !== 'tracking-lost') return;
   if (appState.activeExerciseInstance.type === 'hold') {
     nodes.repCount.textContent = String(Math.floor(nextState.currentHoldSec)).padStart(2, '0');
   } else {
@@ -615,22 +624,33 @@ function frameLoop() {
   const now = performance.now();
   const cfg = settings.get();
 
+  if (appState.lastMeasurement && appState.lastMeasurement.reason !== 'stale-frame' &&
+      now - appState.lastMeasurement.context.receivedAt > MAX_MEASUREMENT_GAP_MS) {
+    resetMeasurementFilters();
+    measurementGate.reset();
+    appState.uiDue = true;
+    const context = { streamEpoch: appState.sessionToken, frameId: null, timeMs: now, receivedAt: now,
+      clock: 'callback', issue: 'stale-frame', width: video.videoWidth, height: video.videoHeight };
+    appState.lastFraming = null;
+    publishMeasurement(measurementGate.update({ context }), 'lost');
+  }
+
   // 1. Decoupled 60/120 FPS High-Fluidity Overlay Rendering
   interpolator.setPrediction(cfg.overlays.predictiveOverlay ? OVERLAY_PREDICTION_MS : 0);
   const renderedLandmarks = interpolator.step(now);
   if (!renderedLandmarks) {
     // No pose in view: clear the last skeleton instead of leaving it frozen on screen.
-    overlay.render({ landmarks: null }, {
+    overlay.render({ landmarks: null, measurement: appState.lastMeasurement }, {
       showGhost: cfg.overlays.showGhost,
       mirrored: cfg.camera.mirroring === 'on' || (cfg.camera.mirroring === 'auto' && cfg.camera.facingMode === 'user'),
     });
-  } else if (appState.lastAngles) {
+  } else if (appState.lastMeasurement) {
     const isMirrored = cfg.camera.mirroring === 'on' ||
       (cfg.camera.mirroring === 'auto' && cfg.camera.facingMode === 'user');
 
     overlay.render({
       landmarks: renderedLandmarks,
-      angles: appState.lastAngles,
+      measurement: appState.lastMeasurement,
       timestampMs: now,
       framing: appState.lastFraming,
     }, {
@@ -668,12 +688,52 @@ function onVideoFrame(token, metadata) {
   if (!appState.active || !appState.useVideoFrameCallback || token !== appState.sessionToken) return;
   const video = nodes.video;
   appState.vfcHandle = video.requestVideoFrameCallback((_, m) => onVideoFrame(token, m));
+  const duplicate = Number.isFinite(appState.lastPresentedFrames) &&
+    Number.isFinite(metadata?.presentedFrames) && metadata.presentedFrames <= appState.lastPresentedFrames;
   perf.recordDroppedFrame(missedFrames(appState.lastPresentedFrames, metadata?.presentedFrames));
   appState.lastPresentedFrames = metadata?.presentedFrames ?? null;
   const now = performance.now();
   // Cap on the camera's own cadence (60 fps cameras: every other frame), not callback spacing.
-  if (!appState.frameSampler.due(metadata, selectFrameTime(now, metadata).timeMs)) return;
-  processFrame(video, now, metadata);
+  const clock = selectFrameTime(now, metadata, appState.lastFrameTime);
+  if (!duplicate && !clock.issue && !appState.frameSampler.due(metadata, clock.timeMs)) return;
+  processFrame(video, now, metadata, duplicate);
+}
+
+function resetMeasurementFilters() {
+  filter.reset();
+  worldFilter.reset();
+  kinematicFilter.reset();
+  rawKinematicFilter.reset();
+  viewEstimator.reset();
+  interpolator.reset();
+  overlay.clear();
+  appState.pendingOverlay = null;
+}
+
+function publishMeasurement(measurement, quality, use3DSegments = false, rawAngles = null) {
+  const before = appState.lastMeasurement;
+  const { context, joints, angles, landmarks, worldLandmarks, sources, yawAdjusted2D } = measurement;
+  appState.lastMeasurement = measurement;
+  const allJoints = Object.values(joints);
+  const reason = measurement.reason ?? measurement.counterReason
+    ?? (allJoints.every(joint => joint.value === null) ? allJoints[0].reason : null);
+  // Throttle numeric updates, never delay invalidation/recovery behind the UI throttle.
+  appState.uiDue ||= before?.reason !== measurement.reason || before?.counterReason !== measurement.counterReason ||
+    ANGLE_DEFINITIONS.some(({ key }) => before?.joints[key].reason !== joints[key].reason);
+  if (appState.uiDue) {
+    renderTelemetry(angles, landmarks, worldLandmarks, use3DSegments, context.width, context.height,
+      { measurement, sources, yawAdjusted2D });
+    renderSymmetry(angles);
+    updateTrackingHUD(quality, appState.lastFraming, reason);
+  }
+  handleExerciseFrame(measurement);
+  if (recorder.isRecording) {
+    recorder.recordFrame({ measurement, rawAngles,
+      phase: appState.exerciseState?.phase ?? 'tracking',
+      status: measurement.reason ? 'tracking-lost' : (appState.exerciseState?.status ?? 'active'),
+      reps: appState.exerciseState?.reps ?? 0,
+    });
+  }
 }
 
 /**
@@ -682,7 +742,7 @@ function onVideoFrame(token, metadata) {
  * @param {number} callNow performance.now() when processing started (UI throttling)
  * @param {Object|null} metadata VideoFrameCallbackMetadata, or null when polling
  */
-function processFrame(video, callNow, metadata) {
+function processFrame(video, callNow, metadata, duplicate = false) {
   const cfg = settings.get();
   appState.lastInferenceAt = callNow;
   // Pipeline time is the frame's capture time when the browser reports it, so filter dt,
@@ -690,10 +750,14 @@ function processFrame(video, callNow, metadata) {
   const frame = selectFrameTime(callNow, metadata, appState.lastFrameTime);
   appState.lastFrameTime = frame.timeMs;
   const now = frame.timeMs;
+  const context = { ...frame, streamEpoch: appState.sessionToken, frameId: ++appState.frameId,
+    width: video.videoWidth, height: video.videoHeight, receivedAt: callNow };
+  if (duplicate) context.issue = 'invalid-time';
 
   const tStart = perf.startInference();
   try {
     const rawResult = runner.detectForVideo(video, now);
+    if (performance.now() - now > MAX_MEASUREMENT_GAP_MS) context.issue = 'stale-frame';
     perf.endInference(tStart);
     perf.recordPipelineLatency('landmarks', performance.now() - now, frame.clock);
 
@@ -723,33 +787,41 @@ function processFrame(video, callNow, metadata) {
       }
     }
 
-    // 1 Euro and Outlier Filtering on 2D image coordinates
-    filter.setVisibilityThreshold(cfg.tracking.confidenceThreshold);
-    const smoothedLandmarks = filter.filter(rawResult.landmarks, now);
+    const activeExerciseId = cfg.exercise.activeExercise || 'squat';
+    const threshold = cfg.tracking.confidenceThreshold;
+    const observedImage = rawResult.landmarks?.map(p => imageLandmarkIssue(p, threshold) ? null : p) ?? null;
+    const quality = trackingStatus(observedImage, threshold, activeExerciseId);
+    const interrupted = measurementGate.timingIssue(context) || quality === 'lost' || !context.width || !context.height;
+    if (interrupted) resetMeasurementFilters();
 
-    const bounds = subjectBounds(smoothedLandmarks, cfg.tracking.confidenceThreshold);
+    // A point held by the image filter can still be drawn, but cannot be measured.
+    filter.setVisibilityThreshold(threshold);
+    const smoothedLandmarks = interrupted ? null : filter.filter(observedImage, now);
+    const bounds = subjectBounds(smoothedLandmarks, threshold);
     runner.setSubjectExtent(bounds ? bounds.bottom - bounds.top : null);
-    updateAutoFrame(rawResult.landmarks ? bounds : null, now, video);
+    updateAutoFrame(bounds, now, video);
 
     // 3D world landmarks: temporal smoothing (depth is the noisiest axis), then
     // the bone-length constraint.
-    worldFilter.setVisibilityThreshold(cfg.tracking.confidenceThreshold);
-    let constrainedWorldLandmarks = rawResult.worldLandmarks;
-    if (rawResult.worldLandmarks) {
-      constrainedWorldLandmarks = kinematicFilter.filter(worldFilter.filter(rawResult.worldLandmarks, now), now);
+    worldFilter.setVisibilityThreshold(threshold);
+    const observedWorld = interrupted ? null : observedWorldLandmarks(rawResult.worldLandmarks,
+      observedImage?.map((p, i) => smoothedLandmarks?.[i]?.wasOutlier ? null : p), threshold);
+    let constrainedWorldLandmarks = null;
+    if (observedWorld?.some(Boolean)) {
+      constrainedWorldLandmarks = kinematicFilter.filter(worldFilter.filter(observedWorld, now), now);
     } else {
       worldFilter.reset();
+      kinematicFilter.reset();
+      rawKinematicFilter.reset();
     }
-    const view = viewEstimator.update(constrainedWorldLandmarks, now);
-    appState.lastView = view;
+    const view = viewEstimator.update(observedWorld, now);
 
-    const activeExerciseId = cfg.exercise.activeExercise || 'squat';
-    const quality = trackingStatus(smoothedLandmarks, cfg.tracking.confidenceThreshold, activeExerciseId);
     const tilt = deviceLevel.tilt();
     appState.lastTilt = tilt;
-    const framing = defaultFramingAssistant.evaluate(smoothedLandmarks, activeExerciseId, {
+    const recommendedView = appState.activeExerciseInstance?.recommendedCamera;
+    const framing = defaultFramingAssistant.evaluate(observedImage, activeExerciseId, {
       yawDeg: view.yawDeg,
-      recommendedView: appState.activeExerciseInstance?.recommendedCamera,
+      recommendedView,
       tilt: cfg.tracking.levelGuidance ? tilt : null,
       setupGuidance: cfg.tracking.levelGuidance,
       aspect: video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 1,
@@ -758,43 +830,17 @@ function processFrame(video, callNow, metadata) {
 
     // Select on intrinsic source coordinates. Preview transforms are render-only.
     const mode = cfg.tracking.angleDimension;
-    const { angles, sources, yawAdjusted2D } = computeFrameAngles({
-      landmarks: smoothedLandmarks,
-      worldLandmarks: constrainedWorldLandmarks,
-      width: video.videoWidth,
-      height: video.videoHeight,
-      threshold: cfg.tracking.confidenceThreshold,
-      mode,
-      view,
-      includeSources: appState.uiDue,
-    });
+    const measurement = measurementGate.update({ context, landmarks: smoothedLandmarks, observedLandmarks: rawResult.landmarks,
+      worldLandmarks: constrainedWorldLandmarks, observedWorld, quality, framing, view, recommendedView, mode, threshold, exerciseId: activeExerciseId });
     const use3DSegments = mode === '3d' || (mode === 'auto' && view.sagittal2DWeight < 0.5);
 
     // Supply target pose to 60/120 FPS interpolator (null clears it when the person leaves frame)
     interpolator.setTarget(smoothedLandmarks, now);
     appState.pendingOverlay = smoothedLandmarks ? { timeMs: now, clock: frame.clock } : null;
 
-    appState.lastAngles = angles;
-    if (appState.uiDue) {
-      renderTelemetry(angles, smoothedLandmarks, constrainedWorldLandmarks, use3DSegments, video.videoWidth, video.videoHeight,
-        { sources, yawAdjusted2D });
-      renderSymmetry(angles);
-      updateTrackingHUD(quality, framing);
-    }
-    handleExerciseFrame(smoothedLandmarks, angles, video.videoWidth, video.videoHeight, now, quality);
-
-    // Record telemetry frame if recording is active
-    if (recorder.isRecording) {
-      recorder.recordFrame({
-        landmarks: smoothedLandmarks,
-        angles,
-        rawAngles: rawJointAngles(rawResult, video, cfg, view, now),
-        timestampMs: now,
-        phase: appState.exerciseState?.phase ?? 'tracking',
-        status: appState.exerciseState?.status ?? 'active',
-        reps: appState.exerciseState?.reps ?? 0,
-      });
-    }
+    const rawAngles = recorder.isRecording && !measurement.reason
+      ? rawJointAngles({ landmarks: observedImage, worldLandmarks: observedWorld }, video, cfg, view, now) : null;
+    publishMeasurement(measurement, quality, use3DSegments, rawAngles);
   } catch (error) {
     console.error('Pose inference failed:', error);
     stopCamera();
@@ -894,16 +940,13 @@ function stopCamera() {
   nodes.video.pause();
   nodes.video.srcObject = null;
   runner.close();
-  overlay.clear();
-  filter.reset();
-  kinematicFilter.reset();
-  worldFilter.reset();
-  viewEstimator.reset();
+  resetMeasurementFilters();
+  measurementGate.reset();
   runner.setSubjectExtent(null);
-  interpolator.reset();
   perf.reset();
   adaptive.reset();
-  appState.lastAngles = null;
+  appState.lastMeasurement = null;
+  appState.frameId = 0;
   appState.lastFraming = null;
   appState.lastTilt = null;
   deviceLevel.stop();
@@ -1477,7 +1520,7 @@ nodes.resetReps.addEventListener('click', () => {
 const baselineBtn = document.getElementById('capture-baseline-btn');
 if (baselineBtn) {
   baselineBtn.addEventListener('click', () => {
-    const a = appState.lastAngles || {};
+    const a = appState.lastMeasurement?.angles ?? {};
     const knees = [a.leftKnee, a.rightKnee].filter(Number.isFinite);
     const hips = [a.leftHip, a.rightHip].filter(Number.isFinite);
     const label = document.getElementById('baseline-status');

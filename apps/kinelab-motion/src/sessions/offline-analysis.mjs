@@ -42,7 +42,8 @@ export function offlineSessionFrames(frames, { cutoffHz } = {}) {
   const fc = cutoffHz ?? OFFLINE_CUTOFF_HZ[source];
   const smoothed = {};
   for (const k of keys) {
-    smoothed[k] = smoothSeriesOffline(t, frames.map(f => pick(f)[k] ?? null), { cutoffHz: fc });
+    // A recorded missing angle is not an estimate. Refit only within observed runs.
+    smoothed[k] = smoothSeriesOffline(t, frames.map(f => pick(f)[k] ?? null), { cutoffHz: fc, fillMissing: false });
   }
   const out = frames.map((f, i) => {
     const angles = {};
