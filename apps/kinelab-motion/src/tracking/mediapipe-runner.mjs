@@ -94,7 +94,9 @@ export class MediaPipeRunner {
     onStatusUpdate('Loading MediaPipe vision tasks library…');
 
     const { FilesetResolver, PoseLandmarker } = await this.loadVision();
+    if (generation !== this.generation) return { success: false, stale: true };
     const fileset = await FilesetResolver.forVisionTasks(`${CDN_BASE}/wasm`);
+    if (generation !== this.generation) return { success: false, stale: true };
 
     const start = Math.max(0, MODEL_LADDER.indexOf(modelChoice));
     const modelsToTry = MODEL_LADDER.slice(start);
@@ -140,6 +142,7 @@ export class MediaPipeRunner {
             delegate,
           };
         } catch (err) {
+          if (generation !== this.generation) return { success: false, stale: true };
           console.warn(`MediaPipe initialization failed for ${model}/${delegate}:`, err);
           lastError = err;
         }
@@ -207,6 +210,7 @@ export class MediaPipeRunner {
 
   close() {
     this.generation++;
+    this.isInitializing = false;
     if (this.landmarker) {
       this.landmarker.close();
       this.landmarker = null;

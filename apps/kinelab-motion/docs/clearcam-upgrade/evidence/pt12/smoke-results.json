@@ -1,0 +1,60 @@
+{
+  "browser": "Chrome/158.0.8127.108",
+  "source": "Chromium fake device",
+  "sdk": "simulated",
+  "workersAfterStop": 0,
+  "observations": [
+    {
+      "case": "browser-denied",
+      "error": "NotAllowedError",
+      "state": "OFFLINE",
+      "modelAttempts": 0,
+      "status": "Camera permission denied. Enable camera access in browser settings and retry."
+    },
+    {
+      "case": "injected-model-failure",
+      "state": "OFFLINE",
+      "track": "ended",
+      "status": "Pose model could not load. Check your network connection or choose a different model, then select Start Camera."
+    },
+    {
+      "case": "retry-and-flip",
+      "state": "LIVE",
+      "size": [
+        1280,
+        720
+      ],
+      "facing": [
+        "environment",
+        "user"
+      ],
+      "oldTrack": "ended",
+      "oldModelCloseCount": 1,
+      "overlayPainted": true
+    },
+    {
+      "case": "record-then-camera-stop",
+      "state": "OFFLINE",
+      "track": "ended",
+      "modelCloseCount": 1,
+      "overlayPainted": false,
+      "telemetryFrames": 12,
+      "blobBytes": 24873,
+      "mime": "video/webm;codecs=vp9,opus"
+    },
+    {
+      "case": "second-start-stop",
+      "state": "OFFLINE",
+      "track": "ended",
+      "modelCloseCount": 1,
+      "overlayPainted": false
+    }
+  ],
+  "errors": {
+    "console": [
+      "Camera startup failed: NotAllowedError: Permission denied",
+      "Camera startup failed: Error: pt12 simulated SDK/model download failure"
+    ],
+    "uncaught": []
+  }
+}

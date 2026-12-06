@@ -210,6 +210,7 @@ const audio = defaultAudioSynthesizer;
 // Application State
 const appState = {
   stream: null,
+  streamEvents: null,
   active: false,
   starting: false,
   sessionToken: 0,
@@ -841,12 +842,11 @@ function clearMetricsUI() {
 }
 
 function stopCamera() {
-  // Report a rep that was still settling when the camera stopped.
-  const pendingRep = repTracker.flush();
-  if (pendingRep) renderRepLog(pendingRep);
   appState.sessionToken++;
   appState.active = false;
   appState.starting = false;
+  appState.streamEvents?.abort();
+  appState.streamEvents = null;
   window.cancelAnimationFrame(appState.raf);
   appState.raf = 0;
   if (appState.vfcHandle && typeof nodes.video.cancelVideoFrameCallback === 'function') {
@@ -857,6 +857,9 @@ function stopCamera() {
   appState.lastPresentedFrames = null;
   appState.pendingOverlay = null;
 
+  // Report a rep that was still settling when the camera stopped.
+  const pendingRep = repTracker.flush();
+  if (pendingRep) renderRepLog(pendingRep);
   if (recorder.isRecording) {
     stopRecording();
   }
@@ -918,6 +921,7 @@ async function startCamera() {
   };
   const res = resolutionMap[cfg.camera.resolution] || resolutionMap['720p'];
 
+  let loadingModel = false;
   try {
     const constraints = {
       audio: false,
@@ -935,6 +939,15 @@ async function startCamera() {
     }
 
     appState.stream = stream;
+    appState.streamEvents = new AbortController();
+    const onCameraEnded = () => {
+      if (currentToken !== appState.sessionToken) return;
+      stopCamera();
+      announce('Camera disconnected. Reconnect it or enable camera access, then select Start Camera.', true);
+    };
+    for (const track of stream.getVideoTracks()) {
+      track.addEventListener('ended', onCameraEnded, { signal: appState.streamEvents.signal });
+    }
     nodes.video.srcObject = stream;
 
     const isMirrored = cfg.camera.mirroring === 'on' ||
@@ -950,8 +963,10 @@ async function startCamera() {
 
     filter.setPreset(cfg.tracking.smoothing);
     filter.setVisibilityThreshold(cfg.tracking.confidenceThreshold);
+    loadingModel = true;
     await runner.initialize(resolveModelChoice(cfg.tracking.model, { mobile: isLikelyMobile() }), statusStr => announce(statusStr));
     if (appState.sessionToken !== currentToken) return;
+    loadingModel = false;
     // initialize() may itself fall back from Heavy to Full if Heavy fails to load.
     adaptive.setCurrentModel(runner.activeModel);
     adaptive.autoFallbackEnabled = cfg.tracking.autoFallback;
@@ -973,6 +988,10 @@ async function startCamera() {
     if (currentToken !== appState.sessionToken) return;
     console.error('Camera startup failed:', error);
     stopCamera();
+    if (loadingModel) {
+      announce('Pose model could not load. Check your network connection or choose a different model, then select Start Camera.', true);
+      return;
+    }
     const name = error?.name;
     announce(
       name === 'NotAllowedError' || name === 'PermissionDeniedError'
@@ -1326,22 +1345,8 @@ player.subscribe((frame, isPlaying) => {
     mirrored: false,
   });
 
-  // Also draw on main canvas if live camera is not running
-  if (!appState.active) {
-    overlay.render({
-      landmarks: frame.landmarks,
-      angles: frame.angles,
-      timestampMs: frame.timeMs,
-    }, {
-      showSkeleton: cfg.overlays.showSkeleton,
-      showJointMarkers: cfg.overlays.showJointMarkers,
-      showDegreeLabels: cfg.overlays.showDegreeLabels,
-      showAngleArcs: cfg.overlays.showAngleArcs,
-      showGhost: cfg.overlays.showGhost,
-      mirrored: false,
-    });
-    renderReplayTelemetry(frame);
-  }
+  // Playback can finish loading after Stop. It must never repaint the camera canvas.
+  if (!appState.active) renderReplayTelemetry(frame);
 
   // Update chart scrubber line
   if (appState.currentSessionViewing) {
