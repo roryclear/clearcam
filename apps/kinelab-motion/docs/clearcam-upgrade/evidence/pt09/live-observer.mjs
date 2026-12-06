@@ -35,7 +35,7 @@ async function browserJson(path, method = 'GET') {
   return response.json();
 }
 
-async function openSocket(url) {
+export async function openSocket(url) {
   if (new URL(url).origin !== 'ws://127.0.0.1:4732') throw new Error('Loopback CDP only');
   const socket = new WebSocket(url);
   await new Promise((resolve, reject) => {
@@ -69,7 +69,7 @@ async function openSocket(url) {
   };
 }
 
-async function observe(warmupMs, observeMs) {
+export async function observe(warmupMs, observeMs, verifyStop = false) {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const id = (name) => document.getElementById(name);
   for (let attempt = 0; attempt < 100 && document.readyState !== 'complete'; attempt++) await wait(50);
@@ -85,6 +85,16 @@ async function observe(warmupMs, observeMs) {
   const methods = [];
   let t0, deadline;
   const inWindow = (t) => t >= t0 && t < deadline;
+  let inferred = 0;
+  let activeRunner;
+  let lostFocus = false;
+  const checkFocus = () => {
+    if (inWindow(performance.now()) && (document.hidden || !document.hasFocus())) lostFocus = true;
+  };
+  if (verifyStop) {
+    document.addEventListener('visibilitychange', checkFocus);
+    window.addEventListener('blur', checkFocus);
+  }
   function after(proto, key, tap) {
     const original = proto[key];
     methods.push(() => { proto[key] = original; });
@@ -96,6 +106,7 @@ async function observe(warmupMs, observeMs) {
   }
   const perf = PerformanceMonitor.prototype;
   after(perf, 'endInference', (p) => {
+    if (verifyStop) inferred++;
     if (inWindow(performance.now())) record.inference.push(p.lastLatencyMs);
   });
   after(perf, 'recordRenderFrame', () => {
@@ -112,6 +123,7 @@ async function observe(warmupMs, observeMs) {
   });
   const runner = MediaPipeRunner.prototype;
   after(runner, 'initialize', (r, _, promise) => {
+    if (verifyStop) activeRunner = r;
     promise.then(({ model, delegate, success }) => {
       if (success) runtime.push({ model, delegate, preset: r.inferencePreset });
     }, () => {});
@@ -159,14 +171,28 @@ async function observe(warmupMs, observeMs) {
     };
     const state = { ready: !id('record-button').disabled, visibility: document.visibilityState,
       focused: document.hasFocus(), runtime, inference: record.inference.length, render: record.render.length };
-    if (!state.ready || state.visibility !== 'visible' || !state.focused || runtime.length !== 1 ||
+    if (!state.ready || state.visibility !== 'visible' || !state.focused || lostFocus || runtime.length !== 1 ||
         runtime[0].model !== 'full' || !state.inference || !state.render) {
       throw new Error('Invalid live window: ' + JSON.stringify(state));
     }
-    return { source, runtime: runtime[0], viewport: [innerWidth, innerHeight, devicePixelRatio],
+    const result = { source, runtime: runtime[0], viewport: [innerWidth, innerHeight, devicePixelRatio],
       hidden: document.hidden, warmupMs, startUtcMs, endUtcMs, elapsedMs: observeMs, playback, ...record };
+    if (verifyStop) {
+      const tracks = video.srcObject.getTracks();
+      const before = inferred;
+      stop.click();
+      await wait(350);
+      result.teardown = tracks.length > 0 && tracks.every((t) => t.readyState === 'ended') &&
+        video.srcObject === null && inferred === before && activeRunner?.landmarker === null &&
+        activeRunner?.offscreenCanvas === null && id('record-button').disabled;
+    }
+    return result;
   } finally {
     if (stop && !stop.disabled) stop.click();
+    if (verifyStop) {
+      document.removeEventListener('visibilitychange', checkFocus);
+      window.removeEventListener('blur', checkFocus);
+    }
     for (const restore of methods.reverse()) restore();
   }
 }

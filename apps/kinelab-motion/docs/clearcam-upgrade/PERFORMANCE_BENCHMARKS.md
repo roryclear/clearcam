@@ -152,3 +152,7 @@ Stop the dedicated headed browser and loopback server when done. Raw evidence: [
 ### Verification outcomes
 
 Pinned source and original bench diff: exit `0`. Python server responded HTTP `200` for the clip page; both isolated browser `/json/version` probes exited `0`. Fixture generation and second generation byte comparison: exit `0` for all four files. Browser CLI with no arguments: exit `1`, usage only. Browser clip smoke and sampled rerun: exit `0`, all four paired cases in each. Legacy live: exit `1` as above, no timing data. Early headed probes were excluded after visibility/focus was lost or the browser stopped; the retained focus-controlled run and Windows sampler exited `0`, four valid windows. The evidence verifier over raw files exited `0`. Targeted observer test: `1` before implementation (module absent), `0` after (two tests); full Node test suite with observer tests: `0` (250 tests). Nonempty document and staged whitespace checks exited `0`.
+
+## PT 19 — matched inference input staging
+
+See the [paired comparison and decision](evidence/pt19/README.md) and [frozen protocol](evidence/pt19/PROTOCOL.md) for native 640×480 versus staged 480×360 at matched Full model settings. PT 19 measures both arms afresh on the PT 18 application pin; do not use the older PT 09 timing rows as its control.
