@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'" />
+  <title>Chair rise · KineLab Motion teaching lab</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./shoulder-rom.css" />
+  <script type="module" src="./sit-to-stand-page.mjs"></script>
+</head>
+<body>
+  <main>
+    <a href="../">← Back to KineLab Motion</a>
+    <header>
+      <p class="eyebrow">TEACHING LAB / F01</p>
+      <h1>Chair rise: one complete cycle</h1>
+      <p>Inspect synthetic side-view traces. This lesson does not use the camera, upload data or save a recording.</p>
+    </header>
+    <section aria-labelledby="setup-heading">
+      <h2 id="setup-heading">Setup for the illustrated view</h2>
+      <p id="chair-setup">Use a stable armless chair and a fixed, level camera perpendicular to the movement. Keep the whole chair, head and feet visible from seated through standing and back. Check chair position and clearance by eye. This example uses anatomical left, nearest the lens; the opposite side never substitutes for it.</p>
+    </section>
+    <div class="lab">
+      <section class="panel" aria-labelledby="trace-heading">
+        <h2 id="trace-heading">Inspect a trace</h2>
+        <label for="chair-example">Example</label>
+        <select id="chair-example"></select>
+        <p class="note">Select a trace, then scrub to see which frames count. Missing landmarks are not filled in.</p>
+        <label for="chair-frame">Freeze-frame position</label>
+        <input id="chair-frame" type="range" min="0" max="0" value="0" />
+        <figure>
+          <svg viewBox="0 0 640 480" role="img" aria-labelledby="chair-diagram-title chair-frame-label">
+            <title id="chair-diagram-title">Synthetic near-side body landmarks and chair, not to scale</title>
+            <path id="chair-outline" fill="none" stroke="#8096ae" stroke-width="5" stroke-linejoin="round" />
+            <g id="chair-pose"></g>
+          </svg>
+          <figcaption id="chair-frame-label">Waiting for a synthetic trace.</figcaption>
+        </figure>
+      </section>
+      <section class="panel readout" aria-labelledby="readout-heading">
+        <h2 id="readout-heading">Observation at this frame</h2>
+        <div role="status">
+          <p>Complete cycles in this set: <strong id="chair-count">0</strong></p>
+          <p id="chair-status">Waiting for a synthetic trace.</p>
+          <p id="chair-censor" class="note"></p>
+          <h3>Latest complete cycle in this set</h3>
+          <div id="chair-timing">No completed cycle to time.</div>
+        </div>
+        <h3>What this measures</h3>
+        <p>From a visibly held seated start, the counter needs a held upright phase and a visible, held seated return. A missing frame interval or uncertain view breaks the attempt. A fresh seated start is required before another cycle can count.</p>
+        <p id="chair-limits">These are projected pose thresholds and source-frame times, not measurements of seat contact, force or stability, and not a clinical chair-stand score or diagnosis.</p>
+      </section>
+    </div>
+    <noscript><p>Enable JavaScript to inspect the built-in traces.</p></noscript>
+  </main>
+</body>
+</html>

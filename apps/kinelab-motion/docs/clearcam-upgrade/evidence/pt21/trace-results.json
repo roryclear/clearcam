@@ -1,0 +1,26 @@
+{
+  "source": "Node test diagnostics from the built-in synthetic trace set",
+  "cycleColumnsMs": ["lastSeated", "firstUpright", "firstLowering", "firstSeatedReturn", "confirmed"],
+  "censorColumns": ["firstMotionMs", "stopOrDetectionMs", "reason"],
+  "phaseDurationColumnsMs": ["rise", "uprightToLowering", "return"],
+  "traces": [
+    {"id":"full","annotated":{"cycles":[[300,600,1000,1200,1500],[1500,1800,2400,2600,2900]],"censored":[],"finalCount":2},"actual":{"cycles":[[300,600,1000,1200,1500],[1500,1800,2400,2600,2900]],"censored":[],"finalCount":2},"phaseDurationsMs":{"annotated":[[300,400,200],[300,600,200]],"actual":[[300,400,200],[300,600,200]]}},
+    {"id":"no-rise","annotated":{"cycles":[],"censored":[],"finalCount":0},"actual":{"cycles":[],"censored":[],"finalCount":0}},
+    {"id":"partial","annotated":{"cycles":[[900,1200,1600,1800,2100]],"censored":[[400,600,"partial"]],"finalCount":1},"actual":{"cycles":[[900,1200,1600,1800,2100]],"censored":[[400,600,"partial"]],"finalCount":1},"phaseDurationsMs":{"annotated":[[300,400,200]],"actual":[[300,400,200]]}},
+    {"id":"unheld-stand","annotated":{"cycles":[],"censored":[[400,1200,"partial"]],"finalCount":0},"actual":{"cycles":[],"censored":[[400,1200,"partial"]],"finalCount":0}},
+    {"id":"unheld-return","annotated":{"cycles":[],"censored":[[400,1300,"return-reversed"]],"finalCount":0},"actual":{"cycles":[],"censored":[[400,1300,"return-reversed"]],"finalCount":0}},
+    {"id":"mid-cycle","annotated":{"cycles":[],"censored":[],"finalCount":0},"actual":{"cycles":[],"censored":[],"finalCount":0}},
+    {"id":"unheld-start","annotated":{"cycles":[],"censored":[],"finalCount":0},"actual":{"cycles":[],"censored":[],"finalCount":0}},
+    {"id":"unresolved-return","annotated":{"cycles":[],"censored":[[400,1000,"unresolved-return"]],"finalCount":0},"actual":{"cycles":[],"censored":[[400,1000,"unresolved-return"]],"finalCount":0}},
+    {"id":"truncated","annotated":{"cycles":[],"censored":[[400,1200,"incomplete"]],"finalCount":0},"actual":{"cycles":[],"censored":[[400,1200,"incomplete"]],"finalCount":0}},
+    {"id":"reset","annotated":{"cycles":[[300,600,1000,1200,1500]],"censored":[[1600,2300,"reset"]],"finalCount":0},"actual":{"cycles":[[300,600,1000,1200,1500]],"censored":[[1600,2300,"reset"]],"finalCount":0},"phaseDurationsMs":{"annotated":[[300,400,200]],"actual":[[300,400,200]]}},
+    {"id":"occlusion","annotated":{"cycles":[[1500,1800,2200,2400,2700]],"censored":[[400,1000,"landmarks"]],"finalCount":1},"actual":{"cycles":[[1500,1800,2200,2400,2700]],"censored":[[400,1000,"landmarks"]],"finalCount":1},"phaseDurationsMs":{"annotated":[[300,400,200]],"actual":[[300,400,200]]}},
+    {"id":"clock-gap","annotated":{"cycles":[],"censored":[[400,1500,"frame-gap"]],"finalCount":0},"actual":{"cycles":[],"censored":[[400,1500,"frame-gap"]],"finalCount":0}},
+    {"id":"duplicate","annotated":{"cycles":[],"censored":[[400,600,"invalid-time"]],"finalCount":0},"actual":{"cycles":[],"censored":[[400,600,"invalid-time"]],"finalCount":0}},
+    {"id":"crop","annotated":{"cycles":[],"censored":[[400,800,"crop"]],"finalCount":0},"actual":{"cycles":[],"censored":[[400,800,"crop"]],"finalCount":0}},
+    {"id":"side-conflict","annotated":{"cycles":[],"censored":[[400,900,"side-conflict"]],"finalCount":0},"actual":{"cycles":[],"censored":[[400,900,"side-conflict"]],"finalCount":0}},
+    {"id":"front","annotated":{"cycles":[],"censored":[[400,500,"wrong-view"]],"finalCount":0},"actual":{"cycles":[],"censored":[[400,500,"wrong-view"]],"finalCount":0}},
+    {"id":"tilt","annotated":{"cycles":[],"censored":[[400,900,"roll"]],"finalCount":0},"actual":{"cycles":[],"censored":[[400,900,"roll"]],"finalCount":0}}
+  ],
+  "totals": {"traces":17,"count":5,"censored":13,"boundaries":25,"maxBoundaryDifferenceMs":0,"testExit":0}
+}
