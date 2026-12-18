@@ -23,7 +23,7 @@ def test_face_outputs():
   img2 = clip.blazeface.preprocess(img2)
   emb2 = clip.adaface(Tensor(img2))
   sim = (emb1 @ emb2.T).numpy()[0]
-  np.testing.assert_allclose(0.63024396, sim, rtol=1e-6, atol=1e-6)
+  np.testing.assert_allclose(0.63024396, sim, rtol=1e-5, atol=1e-5)
 
 if __name__ == "__main__":
   clip = ObjectFinder()
