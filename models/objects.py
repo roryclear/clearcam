@@ -240,14 +240,14 @@ class ObjectFinder:
       if img.shape != (112, 112, 3): img = self.blazeface.preprocess(img)
       return img
 
-    def search(self, query=None, top_k=10, cam_name=None, timestamp=None, text_embedding=None, is_face=False):
+    def search(self, query=None, top_k=10, cam_name=None, timestamp=None, query_embedding=None, is_face=False):
         embeddings = self.face_embeddings if is_face else self.image_embeddings
         if not embeddings:
             print("No embeddings available.")
             return []
-        if text_embedding is None:
-            text_embedding = self.model._encode_text(query)
-            text_embedding = text_embedding.numpy()
+        if query_embedding is None:
+            query_embedding = self.model._encode_text(query)
+            query_embedding = query_embedding.numpy()
         all_similarities = []
         for path, img_embedding in embeddings.items():
             if img_embedding is None: continue
@@ -256,7 +256,7 @@ class ObjectFinder:
                 continue
             if timestamp and f"/objects/{timestamp}/" not in normalized_path and "/objects/video/" not in normalized_path:
                 continue
-            similarity = (img_embedding @ text_embedding.T).item()
+            similarity = (img_embedding @ query_embedding.T).item()
             filename = os.path.basename(path)
             if filename.lower().endswith((".jpg")):
                 object_id = event_img_info(filename.split(".jpg")[0])["object_id"] if "_" in filename else None
