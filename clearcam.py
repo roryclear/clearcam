@@ -1381,9 +1381,10 @@ class ThreadedHTTPServer(ThreadingMixIn, HTTPServer):
 
 class GlobalSettings:
   def __init__(self, use_clip=False, use_face=False ,model_size="t", model_res=960, userID=None, key=None, use_qwen=False, qwen_size=2,
-               qwen_prompt="What has been detected on my CCTV camera? Write in one short sentence", server_url="https://clearcam.org"):
+               qwen_prompt="What has been detected on my CCTV camera? Write in one short sentence", server_url="https://clearcam.org", use_ocr=False):
     self.use_clip = use_clip
     self.use_face = use_face
+    self.use_ocr = use_ocr
     self.model_size = model_size
     self.model_res = model_res
     self.userID = userID
@@ -1394,25 +1395,28 @@ class GlobalSettings:
     self.server_url = server_url
 
   # add any new properties here
+  # todo unhide ocr
   def __setstate__(self, state):
     self.__dict__.update(state)
     if not hasattr(self, "qwen_prompt"): self.qwen_prompt = "What has been detected on my CCTV camera? Write in one short sentence"
     if not hasattr(self, "server_url"): self.server_url = "https://clearcam.org"
+    if not hasattr(self, "use_ocr"): self.use_ocr = False
 
   def clearcam_user(self): return self.userID is not None
 
 def secret_settings(settings):
     return GlobalSettings(
-        use_clip=settings.use_clip,
-        use_face=settings.use_face,
-        model_size=settings.model_size,
-        model_res=settings.model_res,
-        userID=settings.userID is not None,
-        key=settings.key is not None,
-        use_qwen=settings.use_qwen,
-        qwen_size=settings.qwen_size,
-        qwen_prompt=settings.qwen_prompt,
-        server_url=settings.server_url
+      use_clip=settings.use_clip,
+      use_face=settings.use_face,
+      model_size=settings.model_size,
+      model_res=settings.model_res,
+      userID=settings.userID is not None,
+      key=settings.key is not None,
+      use_qwen=settings.use_qwen,
+      qwen_size=settings.qwen_size,
+      qwen_prompt=settings.qwen_prompt,
+      server_url=settings.server_url,
+      use_ocr=settings.use_ocr
     )
 
 if __name__ == "__main__":
