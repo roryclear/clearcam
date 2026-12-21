@@ -263,6 +263,7 @@ class VideoCapture:
             emb = get_embeddings(object_queue[0], folder="objects", preproc=object_finder.model.preprocess, model=object_finder.model)
             check_clip_alerts(emb)
           if global_settings.use_face and str(object_queue[0]).endswith("_0.jpg"): get_embeddings(object_queue[0], folder="faces", preproc=object_finder.blazeface.preprocess, model=object_finder.adaface)
+          if global_settings.use_ocr: get_embeddings(object_queue[0], folder="text", preproc=object_finder.paddle_ocr.preprocess, model=object_finder.paddle_ocr)
         except Exception as e: print("error in object processing", object_queue[0], e)
         del object_queue[0] 
            
