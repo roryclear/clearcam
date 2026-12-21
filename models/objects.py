@@ -8,6 +8,7 @@ import cv2
 from utils.helpers import jit_infer
 from models.blazeface import BlazeFace
 from models.adaface import ADAFACE
+from models.paddle import PaddleOCR
 from tinygrad.nn.state import safe_load, load_state_dict
 from utils.clip_tokenizer import SimpleTokenizer
 import math
@@ -180,6 +181,7 @@ class ObjectFinder:
         self.face_paths = {}
         self.clip = False # todo, should be able to init at start
         self.face = False # todo
+        self.ocr = False
         self.jit_cache = {}
 
     def init_clip(self, prewarm=True):
@@ -206,6 +208,14 @@ class ObjectFinder:
       self.face = False
       self.blazeface = None
       self.adaface = None
+
+    def init_ocr(self):
+      self.ocr = True
+      self.paddle_ocr = PaddleOCR()
+       
+    def turn_off_ocr(self):
+       self.ocr = False
+       self.paddle_ocr = None
 
     def find_object_folders(self, base_path="data/cameras"):
         object_folders = []

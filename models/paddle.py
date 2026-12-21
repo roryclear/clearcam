@@ -39,9 +39,9 @@ class PaddleOCR:
     load_state_dict(self, safe_load(fetch(f"https://huggingface.co/roryclear/PaddleOCR/resolve/main/tiny_det_{size}_rec.safetensors")))
 
     if size == "tiny":
-      with open("character_list_tiny.pkl", "rb") as f: self.character_list = pickle.load(f)
+      with open("models/character_list_tiny.pkl", "rb") as f: self.character_list = pickle.load(f)
     else:
-      with open("character_list.pkl", "rb") as f: self.character_list = pickle.load(f)
+      with open("models/character_list.pkl", "rb") as f: self.character_list = pickle.load(f)
 
     self.jit_cache = {}
 

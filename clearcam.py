@@ -1243,15 +1243,14 @@ def set_settings(x): # todo, save to db, do logic in GlobalSettings class, sanit
   global yolo_jit_cache
   global qwen
   global qwen_prompt
-  if x.use_clip:
-    object_finder.init_clip()
-  else:
-    object_finder.turn_off_clip()
+  if x.use_clip: object_finder.init_clip()
+  else: object_finder.turn_off_clip()
 
-  if x.use_face:
-    object_finder.init_face()
-  else:
-    object_finder.turn_off_face()
+  if x.use_face: object_finder.init_face()
+  else: object_finder.turn_off_face()
+
+  if x.use_ocr: object_finder.init_ocr()
+  else: object_finder.init_ocr()
 
   if x.model_size != global_settings.model_size or x.model_res != global_settings.model_res:
     yolo_jit_cache = {}
