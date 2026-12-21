@@ -64,8 +64,8 @@ class PaddleOCR:
   def rec(self, pixel_values):
     return self.paddlex_pipeline._pipeline.text_rec_model.infer(pixel_values=pixel_values)
 
-  def __call__(self, input):
-    image = read(input)
+  def preprocess(self, image):
+    if type(image) == str: image = read(image)
     raw_img = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
     dt_boxes = self.det_preprocess(image=raw_img, image_size=self.image_size)
 
@@ -74,17 +74,25 @@ class PaddleOCR:
     for bno in range(len(dt_boxes)):
       tmp_box = copy.deepcopy(dt_boxes[bno])
       img_crop = get_minarea_rect_crop(image, tmp_box)
-      all_subs.append(img_crop)
-    
+      pixel_values = image_processor_preprocess(image=Tensor(np.asarray(img_crop)).realize()).contiguous().realize()
+      all_subs.append(pixel_values)
+    return all_subs
+
+  # string 
+  def __call__(self, input):
+    all_subs = self.preprocess(input)
     rec_results = []
-    for sub in all_subs:
-      pixel_values = image_processor_preprocess(img=sub).contiguous().realize()
+    for pixel_values in all_subs:
       logits = jit_infer(self.rec, pixel_values, jit_cache=self.jit_cache)
       res = post_process_text_recognition(self.character_list, logits)
       rec_results.append(res)
     return rec_results
 
   def det_preprocess(self, image, image_size=2560):
+    if type(image) == str(image):
+      image = read(image)
+      image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+
     height, width = image.shape[:2]
 
     # Preserve original dimensions for postprocessing
@@ -898,9 +906,8 @@ def pad(image):
 
   return image
 
-def image_processor_preprocess(img):
-  image = np.asarray(img)
-  image = Tensor(image.transpose(2, 0, 1)).unsqueeze(0)
+def image_processor_preprocess(image):
+  image = image.permute(2, 0, 1).unsqueeze(0)
 
   default_height, default_width = 48, 320
   ratio = max(image.shape[-1] / image.shape[-2], default_width / default_height)
@@ -1068,69 +1075,3 @@ def text_rec_model_forward(self, pixel_values: Tensor):
   head_outputs = self.head(outputs.last_hidden_state)
   if type(head_outputs) == Tensor: return head_outputs
   return head_outputs.last_hidden_state
-
-if __name__ == "__main__":
-  exit()
-  ocr = PaddleOCR("small")
-  result = ocr("zonda.jpg")
-  print(result)
-  assert result == ['GESPOT', 'AG', 'AUTO', '', '', '粤Z·82H8港', '沪A·911M5']
-  result = ocr("f1.jpg")
-  print(result)
-  assert result == ['FILRK', 'LARK', 'KENWOOD', 'KENWOOD', 'Sun', '儿', 'BMWJapar']
-  result = ocr("sf90.jpg")
-  print(result)
-  assert result == ['AG', 'AUTO', '神户314°', 'R', '15-87', '和泉583', '12-74', 'W', '4にn33C', '53-91']
-  result = ocr("tiguan.png")
-  print(result)
-  assert result == ["AK64 DMV", "4"]
-  print("done")
-  ocr = PaddleOCR("tiny")
-  result = ocr("zonda.jpg")
-  print(result)
-  assert result == ['GESPOT', 'AG', 'AUTO', '352955512283', '52039826387252', '粤Z·82H8卷', '沪A·9115']
-  result = ocr("f1.jpg")
-  print(result)
-  assert result == ['FILRK', 'ARK', 'KENWOOD', 'KENWOOD', 'Sum', '', 'BMWJapal']
-  result = ocr("sf90.jpg")
-  print(result)
-  assert result == ['AG', 'STO', '神户314°', 'R', '15:87', '和果5836', '12-74', '', 'GCD33C', '253-91']
-  result = ocr("tiguan.png")
-  print(result)
-  assert result == ['AK64 DMV', 'A']
-  print("done")
-  ocr = PaddleOCR("medium")
-  result = ocr("zonda.jpg")
-  print(result)
-  assert result == ['GESPOT', 'AG', 'AUTO', '', 'のが', '粤Z·82H8港', '沪A·911M5']
-  result = ocr("f1.jpg")
-  print(result)
-  assert result == ['FILRK', 'ARK', 'KENWOOD', 'KENWOOD', 'Sun', '元', 'SMW Japar']
-  result = ocr("sf90.jpg")
-  print(result)
-  assert result == ['AG', 'AUTO UTTT', '神戸314°', 'R', '15-87', '和泉583', '12-74', 'M', 'Uにn33C', '53-91']
-  result = ocr("tiguan.png")
-  print(result)
-  assert result == ['AK64 DMV', '4']
-  print("done")
-  ocr = PaddleOCR("small", image_size=640)
-
-  ocr = PaddleOCR("tiny", image_size=640)
-  for _ in range(2): _ = ocr("tiguan.png")
-  st = time.perf_counter()
-  for _ in range(10): result = ocr("tiguan.png")
-  print(f"FPS tiny: {10 / (time.perf_counter() - st):.2f}")
-  print(result,"\n")
-
-  for _ in range(2): _ = ocr("tiguan.png")
-  st = time.perf_counter()
-  for _ in range(10): result = ocr("tiguan.png")
-  print(f"FPS small: {10 / (time.perf_counter() - st):.2f}")
-  print(result,"\n")
-
-  ocr = PaddleOCR("medium", image_size=640)
-  for _ in range(2): _ = ocr("tiguan.png")
-  st = time.perf_counter()
-  for _ in range(10): result = ocr("tiguan.png")
-  print(f"FPS medium: {10 / (time.perf_counter() - st):.2f}")
-  print(result,"\n")
