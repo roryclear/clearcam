@@ -83,16 +83,6 @@ class PaddleOCR:
       all_subs.append(pixel_values)
     return all_subs
 
-  # string
-  def __call__(self, input):
-    all_subs = self.preprocess(input)
-    rec_results = []
-    for pixel_values in all_subs:
-      logits = jit_infer(self.rec, pixel_values, jit_cache=self.jit_cache)
-      res = post_process_text_recognition(self.character_list, logits)
-      rec_results.append(res)
-    return rec_results
-
   def det_preprocess(self, image, image_size=640):
     if type(image) == str(image):
       image = read(image)
