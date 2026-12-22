@@ -128,7 +128,7 @@ class OpenCLIP:
     img = img.astype(np.float32) / 255.0
     img = (img - 0.5) / 0.5
     img = np.transpose(img, (2, 0, 1))
-    return img
+    return Tensor(img)
 
 @TinyJit
 def encode_text(model, text):
@@ -215,8 +215,8 @@ class ObjectFinder:
       self.paddle_ocr = PaddleOCR()
        
     def turn_off_ocr(self):
-       self.ocr = False
-       self.paddle_ocr = None
+      self.ocr = False
+      self.paddle_ocr = None
 
     def find_object_folders(self, base_path="data/cameras"):
         object_folders = []
