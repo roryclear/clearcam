@@ -263,7 +263,7 @@ class VideoCapture:
             emb = get_embeddings(object_queue[0], folder="objects", preproc=object_finder.model.preprocess, model=object_finder.model)
             check_clip_alerts(emb)
           if global_settings.use_face and str(object_queue[0]).endswith("_0.jpg"): get_embeddings(object_queue[0], folder="faces", preproc=object_finder.blazeface.preprocess, model=object_finder.adaface)
-          if global_settings.use_ocr: get_embeddings(object_queue[0], folder="text", preproc=object_finder.paddle_ocr.preprocess, model=object_finder.paddle_ocr)
+          #if global_settings.use_ocr: get_embeddings(object_queue[0], folder="text", preproc=object_finder.paddle_ocr.preprocess, model=object_finder.paddle_ocr)
         except Exception as e: print("error in object processing", object_queue[0], e)
         del object_queue[0] 
            
@@ -640,7 +640,7 @@ def run_search(clip, image_text, top_k, cam_name, selected_dir): return clip.sea
 def run_clip(clip, im, top_k, cam_name, selected_dir, is_face):
   im = clip.preprocess_face(im) if is_face else clip.preprocess_clip(im)
   if im is not None:
-    embedding = clip.adaface(Tensor(im)).numpy() if is_face else jit_infer(clip.model, Tensor(im, dtype=dtypes.float32), jit_cache=jit_cache).numpy()
+    embedding = clip.adaface(Tensor(im)).numpy() if is_face else clip.model(Tensor(im, dtype=dtypes.float32)).numpy()
     res = clip.search(None, top_k, cam_name, selected_dir, embedding, is_face)
   else:
     res = []
@@ -1251,7 +1251,7 @@ def set_settings(x): # todo, save to db, do logic in GlobalSettings class, sanit
   else: object_finder.turn_off_face()
 
   if x.use_ocr: object_finder.init_ocr()
-  else: object_finder.init_ocr()
+  else: object_finder.turn_off_ocr()
 
   if x.model_size != global_settings.model_size or x.model_res != global_settings.model_res:
     yolo_jit_cache = {}
@@ -1275,7 +1275,7 @@ def get_embeddings(img_path, folder="objects", preproc=None, model=None):
   if proc_img is not None:
     pkl_path = Path(str(img_path).replace("/objects/", f"/{folder}/")).parent / "embeddings.pkl"
     pkl_path.parent.mkdir(parents=True, exist_ok=True)
-    emb = jit_infer(model, Tensor(proc_img), jit_cache=jit_cache).numpy()
+    emb = model(Tensor(proc_img)).numpy()
     data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
     if "embeddings" not in data: data["embeddings"] = {}
     data["embeddings"][str(img_path)] = emb
