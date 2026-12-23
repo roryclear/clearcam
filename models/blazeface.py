@@ -311,7 +311,7 @@ class BlazeFace():
         
         face_img = cv2.cvtColor(face_img, cv2.COLOR_RGB2BGR)
         
-        return face_img
+        return Tensor(face_img)
       
       return None
 

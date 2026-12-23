@@ -8,6 +8,7 @@ import cv2
 from utils.helpers import jit_infer
 from models.blazeface import BlazeFace
 from models.adaface import ADAFACE
+from models.paddle import PaddleOCR
 from tinygrad.nn.state import safe_load, load_state_dict
 from utils.clip_tokenizer import SimpleTokenizer
 import math
@@ -68,7 +69,8 @@ class OpenCLIP:
 
     state_dict = safe_load(fetch("https://huggingface.co/roryclear/CLIP-ViT-L-14-laion2B-s32B-b82K/resolve/main/CLIP-ViT-L-14-laion2B-s32B-b82K.safetensors"))
     load_state_dict(self, state_dict)
-      
+
+  @TinyJit
   def __call__(self, x):
     if len(x.shape) == 3:x = x.unsqueeze(0)
     x = self.visual_conv1(x)
@@ -126,7 +128,7 @@ class OpenCLIP:
     img = img.astype(np.float32) / 255.0
     img = (img - 0.5) / 0.5
     img = np.transpose(img, (2, 0, 1))
-    return img
+    return Tensor(img)
 
 @TinyJit
 def encode_text(model, text):
@@ -180,6 +182,7 @@ class ObjectFinder:
         self.face_paths = {}
         self.clip = False # todo, should be able to init at start
         self.face = False # todo
+        self.ocr = False
         self.jit_cache = {}
 
     def init_clip(self, prewarm=True):
@@ -189,7 +192,7 @@ class ObjectFinder:
       if prewarm:
         print("prewarming CLIP....")
         for _ in range(2): _ = self.model._encode_text("text here", realize=True)
-        for _ in range(2): _ = jit_infer(self.model, Tensor.rand(3, 224, 224), jit_cache=self.jit_cache).numpy()
+        for _ in range(2): _ = self.model(Tensor.rand(3, 224, 224)).numpy()
       print("DONE")
 
     def turn_off_clip(self):
@@ -206,6 +209,14 @@ class ObjectFinder:
       self.face = False
       self.blazeface = None
       self.adaface = None
+
+    def init_ocr(self):
+      self.ocr = True
+      self.paddle_ocr = PaddleOCR()
+       
+    def turn_off_ocr(self):
+      self.ocr = False
+      self.paddle_ocr = None
 
     def find_object_folders(self, base_path="data/cameras"):
         object_folders = []
@@ -240,14 +251,14 @@ class ObjectFinder:
       if img.shape != (112, 112, 3): img = self.blazeface.preprocess(img)
       return img
 
-    def search(self, query=None, top_k=10, cam_name=None, timestamp=None, text_embedding=None, is_face=False):
+    def search(self, query=None, top_k=10, cam_name=None, timestamp=None, query_embedding=None, is_face=False):
         embeddings = self.face_embeddings if is_face else self.image_embeddings
         if not embeddings:
             print("No embeddings available.")
             return []
-        if text_embedding is None:
-            text_embedding = self.model._encode_text(query)
-            text_embedding = text_embedding.numpy()
+        if query_embedding is None:
+            query_embedding = self.model._encode_text(query)
+            query_embedding = query_embedding.numpy()
         all_similarities = []
         for path, img_embedding in embeddings.items():
             if img_embedding is None: continue
@@ -256,7 +267,7 @@ class ObjectFinder:
                 continue
             if timestamp and f"/objects/{timestamp}/" not in normalized_path and "/objects/video/" not in normalized_path:
                 continue
-            similarity = (img_embedding @ text_embedding.T).item()
+            similarity = (img_embedding @ query_embedding.T).item()
             filename = os.path.basename(path)
             if filename.lower().endswith((".jpg")):
                 object_id = event_img_info(filename.split(".jpg")[0])["object_id"] if "_" in filename else None

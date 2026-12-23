@@ -3494,10 +3494,11 @@
       const container = document.getElementById("settingsContainer");
       container.innerHTML = "";
       Object.entries(settings).forEach(([key, value]) => {
-
+      if (key === "use_ocr") return; // todo remove when ocr ready
       const labelMap = {
         "use_clip": "OpenCLIP Search",
         "use_face": "Face Detection (Experimental)",
+        "use_ocr": "Text Detection and Reading",
         "model_size": "YOLOv9 Model",
         "model_res": "YOLOv9 Resolution",
         "use_qwen": "AI Event Summaries (Qwen3VL)",
@@ -3508,10 +3509,13 @@
         "server_url": "Notification Server URL",
         "get_vapid_key": "Get Vapid Key (New)"
         };
-
+      
+      // todo enable searchbox for clip OR ocr
+      // todo hide / un-hide ocr until ready
       const tooltipMap = {
         "use_clip": "Enables searching events using natural language or image similarity with OpenCLIP.",
         "use_face": "Enables searching detected people using a face image.",
+        "use_ocr": "Enables searching events by text (e.g Vehicle Text and License Plates)",
         "model_size": "YOLOv9 Detection model size (tiny, small, medium, compact, extended)",
         "model_res": "Sets the input resolution for YOLOv9 detection.",
         "use_qwen": "Enables AI-powered event summaries for notifications using Qwen3VL vision-language model (Clearcam User ID required).",

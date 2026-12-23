@@ -263,6 +263,7 @@ class VideoCapture:
             emb = get_embeddings(object_queue[0], folder="objects", preproc=object_finder.model.preprocess, model=object_finder.model)
             check_clip_alerts(emb)
           if global_settings.use_face and str(object_queue[0]).endswith("_0.jpg"): get_embeddings(object_queue[0], folder="faces", preproc=object_finder.blazeface.preprocess, model=object_finder.adaface)
+          if global_settings.use_ocr: get_embeddings(object_queue[0], folder="text", preproc=object_finder.paddle_ocr.preprocess, model=object_finder.paddle_ocr.rec)
         except Exception as e: print("error in object processing", object_queue[0], e)
         del object_queue[0] 
            
@@ -639,7 +640,7 @@ def run_search(clip, image_text, top_k, cam_name, selected_dir): return clip.sea
 def run_clip(clip, im, top_k, cam_name, selected_dir, is_face):
   im = clip.preprocess_face(im) if is_face else clip.preprocess_clip(im)
   if im is not None:
-    embedding = clip.adaface(Tensor(im)).numpy() if is_face else jit_infer(clip.model, Tensor(im, dtype=dtypes.float32), jit_cache=jit_cache).numpy()
+    embedding = clip.adaface(im).numpy() if is_face else clip.model(im).numpy()
     res = clip.search(None, top_k, cam_name, selected_dir, embedding, is_face)
   else:
     res = []
@@ -1243,15 +1244,14 @@ def set_settings(x): # todo, save to db, do logic in GlobalSettings class, sanit
   global yolo_jit_cache
   global qwen
   global qwen_prompt
-  if x.use_clip:
-    object_finder.init_clip()
-  else:
-    object_finder.turn_off_clip()
+  if x.use_clip: object_finder.init_clip()
+  else: object_finder.turn_off_clip()
 
-  if x.use_face:
-    object_finder.init_face()
-  else:
-    object_finder.turn_off_face()
+  if x.use_face: object_finder.init_face()
+  else: object_finder.turn_off_face()
+
+  if x.use_ocr: object_finder.init_ocr()
+  else: object_finder.turn_off_ocr()
 
   if x.model_size != global_settings.model_size or x.model_res != global_settings.model_res:
     yolo_jit_cache = {}
@@ -1275,7 +1275,8 @@ def get_embeddings(img_path, folder="objects", preproc=None, model=None):
   if proc_img is not None:
     pkl_path = Path(str(img_path).replace("/objects/", f"/{folder}/")).parent / "embeddings.pkl"
     pkl_path.parent.mkdir(parents=True, exist_ok=True)
-    emb = jit_infer(model, Tensor(proc_img), jit_cache=jit_cache).numpy()
+    emb = model(proc_img)
+    if type(emb) == Tensor: emb = emb.numpy() # todo, do within model?
     data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
     if "embeddings" not in data: data["embeddings"] = {}
     data["embeddings"][str(img_path)] = emb
@@ -1381,9 +1382,10 @@ class ThreadedHTTPServer(ThreadingMixIn, HTTPServer):
 
 class GlobalSettings:
   def __init__(self, use_clip=False, use_face=False ,model_size="t", model_res=960, userID=None, key=None, use_qwen=False, qwen_size=2,
-               qwen_prompt="What has been detected on my CCTV camera? Write in one short sentence", server_url="https://clearcam.org"):
+               qwen_prompt="What has been detected on my CCTV camera? Write in one short sentence", server_url="https://clearcam.org", use_ocr=False):
     self.use_clip = use_clip
     self.use_face = use_face
+    self.use_ocr = use_ocr
     self.model_size = model_size
     self.model_res = model_res
     self.userID = userID
@@ -1394,25 +1396,28 @@ class GlobalSettings:
     self.server_url = server_url
 
   # add any new properties here
+  # todo unhide ocr
   def __setstate__(self, state):
     self.__dict__.update(state)
     if not hasattr(self, "qwen_prompt"): self.qwen_prompt = "What has been detected on my CCTV camera? Write in one short sentence"
     if not hasattr(self, "server_url"): self.server_url = "https://clearcam.org"
+    if not hasattr(self, "use_ocr"): self.use_ocr = False
 
   def clearcam_user(self): return self.userID is not None
 
 def secret_settings(settings):
     return GlobalSettings(
-        use_clip=settings.use_clip,
-        use_face=settings.use_face,
-        model_size=settings.model_size,
-        model_res=settings.model_res,
-        userID=settings.userID is not None,
-        key=settings.key is not None,
-        use_qwen=settings.use_qwen,
-        qwen_size=settings.qwen_size,
-        qwen_prompt=settings.qwen_prompt,
-        server_url=settings.server_url
+      use_clip=settings.use_clip,
+      use_face=settings.use_face,
+      model_size=settings.model_size,
+      model_res=settings.model_res,
+      userID=settings.userID is not None,
+      key=settings.key is not None,
+      use_qwen=settings.use_qwen,
+      qwen_size=settings.qwen_size,
+      qwen_prompt=settings.qwen_prompt,
+      server_url=settings.server_url,
+      use_ocr=settings.use_ocr
     )
 
 if __name__ == "__main__":
