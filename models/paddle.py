@@ -46,6 +46,7 @@ class PaddleOCR:
     self.jit_cache = {}
 
   def det(self, pixel_values):
+    pixel_values = pixel_values.unsqueeze(0)
     hidden_state = self.paddlex_pipeline._pipeline.text_det_model.infer.model.backbone.encoder.convolution(pixel_values)
     hidden_states = (hidden_state,)
 
@@ -79,7 +80,7 @@ class PaddleOCR:
     for bno in range(len(dt_boxes)):
       tmp_box = copy.deepcopy(dt_boxes[bno])
       img_crop = get_minarea_rect_crop(image, tmp_box)
-      pixel_values = image_processor_preprocess(image=Tensor(np.asarray(img_crop)).realize()).contiguous().realize()
+      pixel_values = Tensor(image_processor_preprocess(np.asarray(img_crop))).realize().contiguous().realize()
       all_subs.append(pixel_values)
     return all_subs
 
@@ -129,11 +130,9 @@ class PaddleOCR:
     y_offset = (image_size - resize_height) // 2
 
     padded[:, y_offset:y_offset + resize_height, x_offset:x_offset + resize_width] = stacked_images
-
-    pixel_values = Tensor(padded).unsqueeze(0)
     target_sizes = target_shape
 
-    prediction = jit_infer(self.det, pixel_values, jit_cache=self.jit_cache).numpy()
+    prediction = jit_infer(self.det, Tensor(padded), jit_cache=self.jit_cache).numpy()
     # post process
     box_threshold = 0.6
     threshold = 0.3
@@ -879,44 +878,26 @@ def _boxes_from_bitmap(prediction: np.ndarray, bitmap: np.ndarray, dest_width: i
   boxes = out_boxes[idx].astype(np.int16)
   return boxes
 
-
-def pad(image):
-  pad_height, pad_width = 48, 320
-
-  h, w = image.shape[-2:]
-
-  # Resize if image exceeds target dimensions
-  if h > pad_height or w > pad_width:
-    scale = min(pad_height / h, pad_width / w)
-    new_h = max(1, int(h * scale))
-    new_w = max(1, int(w * scale))
-
-    image = Tensor(_resize_bilinear_antialias(image.numpy(), (new_h, new_w)))
-
-    h, w = image.shape[-2:]
-
-  # Pad bottom and right
-  image = image.pad((0, pad_width - w, 0, pad_height - h))
-
-  return image
-
 def image_processor_preprocess(image):
-  image = image.permute(2, 0, 1).unsqueeze(0)
-
   default_height, default_width = 48, 320
-  ratio = max(image.shape[-1] / image.shape[-2], default_width / default_height)
-
+  height, width = image.shape[:2]
+  ratio = max(width / height, default_width / default_height)
   target_width = int(default_height * ratio)
   target_height = default_height
-
-  ratio = image.shape[-1] / float(image.shape[-2])
+  ratio = width / float(height)
   target_width = min(target_width, math.ceil(default_height * ratio))
-
-  stacked_images = image.float().interpolate(size=(target_height, target_width), mode="linear", align_corners=False)
-  stacked_images = stacked_images[:, 2:3].cat(stacked_images[:, 1:2], stacked_images[:, 0:1], dim=1)
-  stacked_images = (stacked_images - 127.5) / 127.5
-
-  return pad(stacked_images)
+  image = cv2.resize(np.asarray(image, dtype=np.float32), (target_width, target_height), interpolation=cv2.INTER_LINEAR)
+  image = image[:, :, [2, 1, 0]]
+  image = (image - np.float32(127.5)) / np.float32(127.5)
+  h, w = image.shape[:2]
+  if h > default_height or w > default_width:
+    scale = min(default_height / h, default_width / w)
+    new_h, new_w = max(1, int(h * scale)), max(1, int(w * scale))
+    interpolation = cv2.INTER_AREA if (new_h <= h and new_w <= w) else cv2.INTER_LINEAR
+    image = cv2.resize(image, (new_w, new_h), interpolation=interpolation)
+  padded = np.zeros((default_height, default_width, 3), dtype=np.float32)
+  padded[:image.shape[0], :image.shape[1]] = image
+  return padded.transpose(2, 0, 1)[None]
 
 def post_process_text_recognition(character_list, logits,) -> list[dict[str, str | float]]:
   preds_idx = logits.argmax(axis=-1)[0].tolist()
