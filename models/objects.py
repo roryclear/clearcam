@@ -20,10 +20,7 @@ class Blank: pass
 class OpenCLIP:
   def __init__(self, base_path="data/cameras"):
     self.base_path = base_path
-    self.image_embeddings = {}
-    self.face_embeddings = {}
-    self.image_paths = {}
-    self.face_paths = {}
+    self.embeddings = {"objects": {}, "faces": {}}
     self.tokenizer = SimpleTokenizer()
     self.text_projection = Tensor.empty(768, 768)
     self.positional_embedding_text = Tensor.empty(77, 768)
@@ -175,15 +172,12 @@ def encode_text(model, text):
 
 class ObjectFinder:
     def __init__(self, base_path="data/cameras"):
-        self.base_path = base_path
-        self.image_embeddings = {}
-        self.face_embeddings = {}
-        self.image_paths = {}
-        self.face_paths = {}
-        self.clip = False # todo, should be able to init at start
-        self.face = False # todo
-        self.ocr = False
-        self.jit_cache = {}
+      self.base_path = base_path
+      self.embeddings = {"objects": {}, "faces": {}}
+      self.clip = False # todo, should be able to init at start
+      self.face = False # todo
+      self.ocr = False
+      self.jit_cache = {}
 
     def init_clip(self, prewarm=True):
       if self.clip: return
@@ -252,51 +246,50 @@ class ObjectFinder:
       return img
 
     def search(self, query=None, top_k=10, cam_name=None, timestamp=None, query_embedding=None, is_face=False):
-        embeddings = self.face_embeddings if is_face else self.image_embeddings
-        if not embeddings:
-            print("No embeddings available.")
-            return []
-        if query_embedding is None:
-            query_embedding = self.model._encode_text(query)
-            query_embedding = query_embedding.numpy()
-        all_similarities = []
-        for path, img_embedding in embeddings.items():
-            if img_embedding is None: continue
-            normalized_path = path.replace("\\", "/")
-            if cam_name and f"/cameras/{cam_name}/" not in normalized_path:
-                continue
-            if timestamp and f"/objects/{timestamp}/" not in normalized_path and "/objects/video/" not in normalized_path:
-                continue
-            similarity = (img_embedding @ query_embedding.T).item()
-            filename = os.path.basename(path)
-            if filename.lower().endswith((".jpg")):
-                object_id = event_img_info(filename.split(".jpg")[0])["object_id"] if "_" in filename else None
-                all_similarities.append((path, similarity, object_id))
-        
-        if any(item[2] for item in all_similarities):
-            best_per_id = {}
-            for path, score, object_id in all_similarities:
-                if object_id is not None:
-                    if object_id not in best_per_id or score > best_per_id[object_id][1]:
-                        best_per_id[object_id] = (path, score)
+      embeddings = self.embeddings["faces" if is_face else "objects"]
+      if not embeddings:
+        print("No embeddings available.")
+        return []
+      if query_embedding is None:
+        query_embedding = self.model._encode_text(query)
+        query_embedding = query_embedding.numpy()
+      all_similarities = []
+      for path, img_embedding in embeddings.items():
+        if img_embedding is None: continue
+        normalized_path = path.replace("\\", "/")
+        if cam_name and f"/cameras/{cam_name}/" not in normalized_path: continue
+        if timestamp and f"/objects/{timestamp}/" not in normalized_path and "/objects/video/" not in normalized_path:
+          continue
+        similarity = (img_embedding @ query_embedding.T).item()
+        filename = os.path.basename(path)
+        if filename.lower().endswith((".jpg")):
+          object_id = event_img_info(filename.split(".jpg")[0])["object_id"] if "_" in filename else None
+          all_similarities.append((path, similarity, object_id))
+      
+      if any(item[2] for item in all_similarities):
+        best_per_id = {}
+        for path, score, object_id in all_similarities:
+          if object_id is not None:
+            if object_id not in best_per_id or score > best_per_id[object_id][1]:
+              best_per_id[object_id] = (path, score)
 
-            items_without_id = [(path, score) for path, score, object_id in all_similarities if object_id is None]
-            results = list(best_per_id.values()) + items_without_id
-        else:
-            results = [(path, score) for path, score, _ in all_similarities]
-        results.sort(key=lambda x: x[1], reverse=True)
-        return results[:top_k]
+        items_without_id = [(path, score) for path, score, object_id in all_similarities if object_id is None]
+        results = list(best_per_id.values()) + items_without_id
+      else:
+        results = [(path, score) for path, score, _ in all_similarities]
+      results.sort(key=lambda x: x[1], reverse=True)
+      return results[:top_k]
 
-    def _load_all_embeddings(self, face=False):
+    def _load_all_embeddings(self, embedding_type="objects"):
       total_loaded = 0
       valid_paths = set()
       cache_filename = "embeddings.pkl"
-      target_embeddings = self.face_embeddings if face else self.image_embeddings
+      target_embeddings = self.embeddings.get(embedding_type, {})
 
       for camera_folder in os.listdir(self.base_path):
         camera_path = os.path.join(self.base_path, camera_folder)
         if not os.path.isdir(camera_path): continue
-        objects_path = os.path.join(camera_path, "faces" if face else "objects")
+        objects_path = os.path.join(camera_path, embedding_type)
         if not os.path.isdir(objects_path): continue
         for date_folder in os.listdir(objects_path):
           date_path = os.path.join(objects_path, date_folder)
@@ -311,9 +304,6 @@ class ObjectFinder:
       stale_keys = set(target_embeddings.keys()) - valid_paths
       for k in stale_keys: del target_embeddings[k]
 
-      if face:
-        self.face_embeddings = target_embeddings
-      else:
-        self.image_embeddings = target_embeddings
-
-      print(f"\nTotal {'face' if face else 'image'} embeddings loaded: {total_loaded}")
+      print(f"\nTotal {embedding_type} embeddings loaded: {total_loaded}")
+      # todo, dont love this, ignore blank text detections!
+      if embedding_type == "objects" and self.ocr is not None: self._load_all_embeddings("texts")

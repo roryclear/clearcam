@@ -263,7 +263,7 @@ class VideoCapture:
             emb = get_embeddings(object_queue[0], folder="objects", preproc=object_finder.model.preprocess, model=object_finder.model)
             check_clip_alerts(emb)
           if global_settings.use_face and str(object_queue[0]).endswith("_0.jpg"): get_embeddings(object_queue[0], folder="faces", preproc=object_finder.blazeface.preprocess, model=object_finder.adaface)
-          if global_settings.use_ocr: get_embeddings(object_queue[0], folder="text", preproc=object_finder.paddle_ocr.preprocess, model=object_finder.paddle_ocr.rec)
+          if global_settings.use_ocr: get_embeddings(object_queue[0], folder="texts", preproc=object_finder.paddle_ocr.preprocess, model=object_finder.paddle_ocr.rec)
         except Exception as e: print("error in object processing", object_queue[0], e)
         del object_queue[0] 
            
@@ -633,11 +633,11 @@ def point_not_in_polygon(coords, poly):
         return False
     return True
 
-def run_encode_text(clip, text): return clip.model._encode_text(text, realize=True)
+def run_encode_text(object_finder, text): return object_finder.model._encode_text(text, realize=True)
 
-def run_search(clip, image_text, top_k, cam_name, selected_dir): return clip.search(image_text, top_k, cam_name, selected_dir)
+def run_search(object_finder, image_text, top_k, cam_name, selected_dir): return object_finder.search(image_text, top_k, cam_name, selected_dir)
 
-def run_clip(clip, im, top_k, cam_name, selected_dir, is_face):
+def run_emb_model(clip, im, top_k, cam_name, selected_dir, is_face):
   im = clip.preprocess_face(im) if is_face else clip.preprocess_clip(im)
   if im is not None:
     embedding = clip.adaface(im).numpy() if is_face else clip.model(im).numpy()
@@ -1113,16 +1113,17 @@ class HLSRequestHandler(BaseHTTPRequestHandler):
               })
             selected_dirs.append("video")
 
-            if image_text and global_settings.use_clip: add_to_queue(object_finder._load_all_embeddings)
-            if (uploaded_image or similar_img) and (global_settings.use_clip or global_settings.use_face): add_to_queue(object_finder._load_all_embeddings, is_face)
+            # todo, string switch elsewhere!
+            if image_text and global_settings.use_clip or\
+              (uploaded_image or similar_img) and (global_settings.use_clip or global_settings.use_face): add_to_queue(object_finder._load_all_embeddings, "faces" if is_face else "objects")
             
             if uploaded_image and (global_settings.use_clip or is_face):
-              results = add_to_queue(run_clip, object_finder, uploaded_image, start+count, cam_name, selected_dir, is_face)
+              results = add_to_queue(run_emb_model, object_finder, uploaded_image, start+count, cam_name, selected_dir, is_face)
               self.send_results(results, start, count)
               return
             
             if similar_img and (global_settings.use_clip or is_face):
-              results = add_to_queue(run_clip, object_finder, similar_img, start+count, cam_name, selected_dir, is_face) # todo one with above
+              results = add_to_queue(run_emb_model, object_finder, similar_img, start+count, cam_name, selected_dir, is_face) # todo one with above
               self.send_results(results, start, count)
               return
 
@@ -1279,7 +1280,7 @@ def get_embeddings(img_path, folder="objects", preproc=None, model=None):
     if type(emb) == Tensor: emb = emb.numpy() # todo, do within model?
     data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
     if "embeddings" not in data: data["embeddings"] = {}
-    data["embeddings"][str(img_path)] = emb
+    if emb is not None: data["embeddings"][str(img_path)] = emb
     tmp_pkl = pkl_path.parent / "embeddings.pkl.tmp"
     with open(tmp_pkl, "wb") as f: pickle.dump(data, f)
     os.replace(tmp_pkl, pkl_path)
@@ -1451,6 +1452,7 @@ if __name__ == "__main__":
 
   if global_settings.use_clip: object_finder.init_clip()
   if global_settings.use_face: object_finder.init_face()
+  if global_settings.use_ocr: object_finder.init_ocr()
 
   if global_settings.use_qwen:
     qwen = Qwen3VL(size=f"{global_settings.qwen_size}B", res=(544, 960)) # h, w. they need to be multiples of 32
