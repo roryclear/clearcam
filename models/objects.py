@@ -285,7 +285,7 @@ class ObjectFinder:
       total_loaded = 0
       valid_paths = set()
       cache_filename = "embeddings.pkl"
-      target_embeddings = self.embeddings[embedding_type]
+      target_embeddings = self.embeddings.get(embedding_type, {})
 
       for camera_folder in os.listdir(self.base_path):
         camera_path = os.path.join(self.base_path, camera_folder)
@@ -306,3 +306,5 @@ class ObjectFinder:
       for k in stale_keys: del target_embeddings[k]
 
       print(f"\nTotal {embedding_type} embeddings loaded: {total_loaded}")
+      # todo, dont love this, ignore blank text detections!
+      if embedding_type == "objects" and self.ocr is not None: self._load_all_embeddings("texts")
