@@ -1280,7 +1280,7 @@ def get_embeddings(img_path, folder="objects", preproc=None, model=None):
     if type(emb) == Tensor: emb = emb.numpy() # todo, do within model?
     data = pickle.load(open(pkl_path, "rb")) if pkl_path.exists() else {}
     if "embeddings" not in data: data["embeddings"] = {}
-    data["embeddings"][str(img_path)] = emb
+    if emb is not None: data["embeddings"][str(img_path)] = emb
     tmp_pkl = pkl_path.parent / "embeddings.pkl.tmp"
     with open(tmp_pkl, "wb") as f: pickle.dump(data, f)
     os.replace(tmp_pkl, pkl_path)

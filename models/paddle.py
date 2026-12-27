@@ -67,8 +67,8 @@ class PaddleOCR:
     for pixel_values in all_subs:
       logits = jit_infer(self.paddlex_pipeline._pipeline.text_rec_model.infer, pixel_values, jit_cache=self.jit_cache)
       res = post_process_text_recognition(self.character_list, logits)
-      rec_results.append(res)
-    return rec_results
+      if len(res) > 0: rec_results.append(res)
+    return rec_results if len(rec_results) > 0 else None
 
   def preprocess(self, image):
     if type(image) == str: image = read(image)
