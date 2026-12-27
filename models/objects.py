@@ -21,8 +21,6 @@ class OpenCLIP:
   def __init__(self, base_path="data/cameras"):
     self.base_path = base_path
     self.embeddings = {"objects": {}, "faces": {}}
-    self.image_paths = {}
-    self.face_paths = {}
     self.tokenizer = SimpleTokenizer()
     self.text_projection = Tensor.empty(768, 768)
     self.positional_embedding_text = Tensor.empty(77, 768)
@@ -176,8 +174,6 @@ class ObjectFinder:
     def __init__(self, base_path="data/cameras"):
         self.base_path = base_path
         self.embeddings = {"objects": {}, "faces": {}}
-        self.image_paths = {}
-        self.face_paths = {}
         self.clip = False # todo, should be able to init at start
         self.face = False # todo
         self.ocr = False
