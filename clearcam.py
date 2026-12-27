@@ -633,11 +633,11 @@ def point_not_in_polygon(coords, poly):
         return False
     return True
 
-def run_encode_text(clip, text): return clip.model._encode_text(text, realize=True)
+def run_encode_text(object_finder, text): return object_finder.model._encode_text(text, realize=True)
 
-def run_search(clip, image_text, top_k, cam_name, selected_dir): return clip.search(image_text, top_k, cam_name, selected_dir)
+def run_search(object_finder, image_text, top_k, cam_name, selected_dir): return object_finder.search(image_text, top_k, cam_name, selected_dir)
 
-def run_clip(clip, im, top_k, cam_name, selected_dir, is_face):
+def run_emb_model(clip, im, top_k, cam_name, selected_dir, is_face):
   im = clip.preprocess_face(im) if is_face else clip.preprocess_clip(im)
   if im is not None:
     embedding = clip.adaface(im).numpy() if is_face else clip.model(im).numpy()
@@ -1117,12 +1117,12 @@ class HLSRequestHandler(BaseHTTPRequestHandler):
             if (uploaded_image or similar_img) and (global_settings.use_clip or global_settings.use_face): add_to_queue(object_finder._load_all_embeddings, is_face)
             
             if uploaded_image and (global_settings.use_clip or is_face):
-              results = add_to_queue(run_clip, object_finder, uploaded_image, start+count, cam_name, selected_dir, is_face)
+              results = add_to_queue(run_emb_model, object_finder, uploaded_image, start+count, cam_name, selected_dir, is_face)
               self.send_results(results, start, count)
               return
             
             if similar_img and (global_settings.use_clip or is_face):
-              results = add_to_queue(run_clip, object_finder, similar_img, start+count, cam_name, selected_dir, is_face) # todo one with above
+              results = add_to_queue(run_emb_model, object_finder, similar_img, start+count, cam_name, selected_dir, is_face) # todo one with above
               self.send_results(results, start, count)
               return
 
