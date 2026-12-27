@@ -172,12 +172,12 @@ def encode_text(model, text):
 
 class ObjectFinder:
     def __init__(self, base_path="data/cameras"):
-        self.base_path = base_path
-        self.embeddings = {"objects": {}, "faces": {}}
-        self.clip = False # todo, should be able to init at start
-        self.face = False # todo
-        self.ocr = False
-        self.jit_cache = {}
+      self.base_path = base_path
+      self.embeddings = {"objects": {}, "faces": {}}
+      self.clip = False # todo, should be able to init at start
+      self.face = False # todo
+      self.ocr = False
+      self.jit_cache = {}
 
     def init_clip(self, prewarm=True):
       if self.clip: return
