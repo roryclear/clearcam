@@ -281,16 +281,16 @@ class ObjectFinder:
         results.sort(key=lambda x: x[1], reverse=True)
         return results[:top_k]
 
-    def _load_all_embeddings(self, face=False):
+    def _load_all_embeddings(self, embedding_type="objects"):
       total_loaded = 0
       valid_paths = set()
       cache_filename = "embeddings.pkl"
-      target_embeddings = self.embeddings["faces" if face else "objects"]
+      target_embeddings = self.embeddings[embedding_type]
 
       for camera_folder in os.listdir(self.base_path):
         camera_path = os.path.join(self.base_path, camera_folder)
         if not os.path.isdir(camera_path): continue
-        objects_path = os.path.join(camera_path, "faces" if face else "objects")
+        objects_path = os.path.join(camera_path, embedding_type)
         if not os.path.isdir(objects_path): continue
         for date_folder in os.listdir(objects_path):
           date_path = os.path.join(objects_path, date_folder)
@@ -305,4 +305,4 @@ class ObjectFinder:
       stale_keys = set(target_embeddings.keys()) - valid_paths
       for k in stale_keys: del target_embeddings[k]
 
-      print(f"\nTotal {'face' if face else 'image'} embeddings loaded: {total_loaded}")
+      print(f"\nTotal {embedding_type} embeddings loaded: {total_loaded}")

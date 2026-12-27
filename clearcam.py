@@ -1113,8 +1113,9 @@ class HLSRequestHandler(BaseHTTPRequestHandler):
               })
             selected_dirs.append("video")
 
+            # todo, string switch elsewhere!
             if image_text and global_settings.use_clip or\
-              (uploaded_image or similar_img) and (global_settings.use_clip or global_settings.use_face): add_to_queue(object_finder._load_all_embeddings, is_face)
+              (uploaded_image or similar_img) and (global_settings.use_clip or global_settings.use_face): add_to_queue(object_finder._load_all_embeddings, "faces" if is_face else "objects")
             
             if uploaded_image and (global_settings.use_clip or is_face):
               results = add_to_queue(run_emb_model, object_finder, uploaded_image, start+count, cam_name, selected_dir, is_face)
