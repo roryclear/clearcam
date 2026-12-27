@@ -20,8 +20,7 @@ class Blank: pass
 class OpenCLIP:
   def __init__(self, base_path="data/cameras"):
     self.base_path = base_path
-    self.image_embeddings = {}
-    self.face_embeddings = {}
+    self.embeddings = {"objects": {}, "faces": {}}
     self.image_paths = {}
     self.face_paths = {}
     self.tokenizer = SimpleTokenizer()
@@ -176,8 +175,7 @@ def encode_text(model, text):
 class ObjectFinder:
     def __init__(self, base_path="data/cameras"):
         self.base_path = base_path
-        self.image_embeddings = {}
-        self.face_embeddings = {}
+        self.embeddings = {"objects": {}, "faces": {}}
         self.image_paths = {}
         self.face_paths = {}
         self.clip = False # todo, should be able to init at start
@@ -252,7 +250,7 @@ class ObjectFinder:
       return img
 
     def search(self, query=None, top_k=10, cam_name=None, timestamp=None, query_embedding=None, is_face=False):
-        embeddings = self.face_embeddings if is_face else self.image_embeddings
+        embeddings = self.embeddings["faces" if is_face else "objects"]
         if not embeddings:
             print("No embeddings available.")
             return []
@@ -291,7 +289,7 @@ class ObjectFinder:
       total_loaded = 0
       valid_paths = set()
       cache_filename = "embeddings.pkl"
-      target_embeddings = self.face_embeddings if face else self.image_embeddings
+      target_embeddings = self.embeddings["faces" if face else "objects"]
 
       for camera_folder in os.listdir(self.base_path):
         camera_path = os.path.join(self.base_path, camera_folder)
@@ -310,10 +308,5 @@ class ObjectFinder:
           total_loaded += len(folder_embeddings)
       stale_keys = set(target_embeddings.keys()) - valid_paths
       for k in stale_keys: del target_embeddings[k]
-
-      if face:
-        self.face_embeddings = target_embeddings
-      else:
-        self.image_embeddings = target_embeddings
 
       print(f"\nTotal {'face' if face else 'image'} embeddings loaded: {total_loaded}")
