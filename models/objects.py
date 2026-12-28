@@ -14,7 +14,6 @@ from utils.clip_tokenizer import SimpleTokenizer
 import math
 from clearcam import event_img_info
 from utils.clip_tokenizer import SimpleTokenizer
-from difflib import SequenceMatcher
 
 class Blank: pass
 
@@ -245,34 +244,28 @@ class ObjectFinder:
       if img.shape != (112, 112, 3): img = self.blazeface.preprocess(img)
       return img
 
-    def search(self, query=None, top_k=10, cam_name=None, timestamp=None, query_embedding=None, is_face=False, query_id=None):
+    def search(self, query=None, top_k=10, cam_name=None, timestamp=None, query_embedding=None, is_face=False):
+      print("rory embeddings =", self.embeddings)
       embeddings = self.embeddings["faces" if is_face else "objects"]
       if not embeddings:
         print("No embeddings available.")
         return []
-      text_embeddings = self.embeddings["texts"] if query is not None else {}
       if query_embedding is None:
         query_embedding = self.model._encode_text(query)
         query_embedding = query_embedding.numpy()
       all_similarities = []
-      text_similarities = []
       for path, img_embedding in embeddings.items():
+        if img_embedding is None: continue
         normalized_path = path.replace("\\", "/")
         if cam_name and f"/cameras/{cam_name}/" not in normalized_path: continue
         if timestamp and f"/objects/{timestamp}/" not in normalized_path and "/objects/video/" not in normalized_path:
           continue
+        similarity = (img_embedding @ query_embedding.T).item()
         filename = os.path.basename(path)
         if filename.lower().endswith((".jpg")):
           object_id = event_img_info(filename.split(".jpg")[0])["object_id"] if "_" in filename else None
-          if query is not None:
-            texts = text_embeddings.get(path, [])
-            if texts:
-              similarity = max(SequenceMatcher(None, query.lower(), text.lower()).ratio() for text in texts)
-              text_similarities.append((path, similarity, object_id))
-          if img_embedding is None: continue
-          similarity = (img_embedding @ query_embedding.T).item()
           all_similarities.append((path, similarity, object_id))
-
+      
       if any(item[2] for item in all_similarities):
         best_per_id = {}
         for path, score, object_id in all_similarities:
@@ -284,10 +277,7 @@ class ObjectFinder:
         results = list(best_per_id.values()) + items_without_id
       else:
         results = [(path, score) for path, score, _ in all_similarities]
-
-      text_results = [(path, score) for path, score, _ in text_similarities]
-      text_results.sort(key=lambda x: x[1], reverse=True)
-      results = text_results + results
+      results.sort(key=lambda x: x[1], reverse=True)
       return results[:top_k]
 
     def _load_all_embeddings(self, embedding_type="objects"):
