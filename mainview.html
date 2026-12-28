@@ -3178,10 +3178,7 @@
         }
 
         if (data.images && data.images.length > 0) {
-          if (data.images[0].score !== undefined) {
-            data.images.sort((a, b) => b.score - a.score);
-          }
-          else if (!currentImageSearchText && !uploadedImageData && !currentSimilarImage) {
+          if (data.images[0].score !== undefined && !currentImageSearchText && !uploadedImageData && !currentSimilarImage) {
             data.images.sort((a, b) => {
               if (a.folder !== b.folder) {
                 return b.folder.localeCompare(a.folder);
