@@ -263,6 +263,7 @@ class ObjectFinder:
             if SequenceMatcher(None, query.lower(), text.lower()).ratio() >= 0.5:
               text_results.append({"path": path, "text": text})
               break
+        text_results.sort(key=lambda x: SequenceMatcher(None, query.lower(), x["text"].lower()).ratio(), reverse=True)
 
       if query_embedding is None:
         query_embedding = self.model._encode_text(query)
