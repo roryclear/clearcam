@@ -245,7 +245,6 @@ class ObjectFinder:
       return img
 
     def search(self, query=None, top_k=10, cam_name=None, timestamp=None, query_embedding=None, is_face=False):
-      print("rory embeddings =", self.embeddings)
       embeddings = self.embeddings["faces" if is_face else "objects"]
       if not embeddings:
         print("No embeddings available.")
@@ -264,20 +263,19 @@ class ObjectFinder:
         filename = os.path.basename(path)
         if filename.lower().endswith((".jpg")):
           object_id = event_img_info(filename.split(".jpg")[0])["object_id"] if "_" in filename else None
-          all_similarities.append((path, similarity, object_id))
-      
-      if any(item[2] for item in all_similarities):
-        best_per_id = {}
-        for path, score, object_id in all_similarities:
-          if object_id is not None:
-            if object_id not in best_per_id or score > best_per_id[object_id][1]:
-              best_per_id[object_id] = (path, score)
+          all_similarities.append({"path": path, "score": similarity, "object_id": object_id})
 
-        items_without_id = [(path, score) for path, score, object_id in all_similarities if object_id is None]
+      if any(item["object_id"] for item in all_similarities):
+        best_per_id = {}
+        for item in all_similarities:
+          if item["object_id"] is not None:
+            if item["object_id"] not in best_per_id or item["score"] > best_per_id[item["object_id"]]["score"]:
+              best_per_id[item["object_id"]] = {"path": item["path"], "score": item["score"]}
+        items_without_id = [{"path": item["path"], "score": item["score"]} for item in all_similarities if item["object_id"] is None]
         results = list(best_per_id.values()) + items_without_id
       else:
-        results = [(path, score) for path, score, _ in all_similarities]
-      results.sort(key=lambda x: x[1], reverse=True)
+        results = [{"path": item["path"], "score": item["score"]} for item in all_similarities]
+      results.sort(key=lambda x: x["score"], reverse=True)
       return results[:top_k]
 
     def _load_all_embeddings(self, embedding_type="objects"):
