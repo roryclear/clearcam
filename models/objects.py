@@ -20,7 +20,6 @@ class Blank: pass
 class OpenCLIP:
   def __init__(self, base_path="data/cameras"):
     self.base_path = base_path
-    self.embeddings = {"objects": {}, "faces": {}}
     self.tokenizer = SimpleTokenizer()
     self.text_projection = Tensor.empty(768, 768)
     self.positional_embedding_text = Tensor.empty(77, 768)
@@ -173,7 +172,7 @@ def encode_text(model, text):
 class ObjectFinder:
     def __init__(self, base_path="data/cameras"):
       self.base_path = base_path
-      self.embeddings = {"objects": {}, "faces": {}}
+      self.embeddings = {"objects": {}, "faces": {}, "texts": {}}
       self.clip = False # todo, should be able to init at start
       self.face = False # todo
       self.ocr = False
@@ -246,6 +245,7 @@ class ObjectFinder:
       return img
 
     def search(self, query=None, top_k=10, cam_name=None, timestamp=None, query_embedding=None, is_face=False):
+      print("rory embeddings =", self.embeddings)
       embeddings = self.embeddings["faces" if is_face else "objects"]
       if not embeddings:
         print("No embeddings available.")
@@ -305,5 +305,5 @@ class ObjectFinder:
       for k in stale_keys: del target_embeddings[k]
 
       print(f"\nTotal {embedding_type} embeddings loaded: {total_loaded}")
-      # todo, dont love this, ignore blank text detections!
+      # todo, dont love this, ignore blank text detections! this means we can't do texts alone too?
       if embedding_type == "objects" and self.ocr is not None: self._load_all_embeddings("texts")
