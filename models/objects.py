@@ -5,7 +5,6 @@ from tinygrad.helpers import fetch
 from tinygrad.dtype import dtypes
 import numpy as np
 import cv2
-from utils.helpers import jit_infer
 from models.blazeface import BlazeFace
 from models.adaface import ADAFACE
 from models.paddle import PaddleOCR
@@ -13,7 +12,6 @@ from tinygrad.nn.state import safe_load, load_state_dict
 from utils.clip_tokenizer import SimpleTokenizer
 import math
 from clearcam import event_img_info
-from utils.clip_tokenizer import SimpleTokenizer
 from difflib import SequenceMatcher
 
 class Blank: pass
