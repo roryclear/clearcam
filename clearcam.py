@@ -655,7 +655,7 @@ class HLSRequestHandler(BaseHTTPRequestHandler):
     def send_results(self, results, start=0, count=100):
       image_data = []
       for res in results:
-        if res["score"] < 0.21: break
+        if "score" in res and res["score"] < 0.21: break
         img_path = Path(res["path"]).resolve()
         ts = event_img_info(img_path.stem)["ts"]
         parts = img_path.parts
@@ -669,7 +669,8 @@ class HLSRequestHandler(BaseHTTPRequestHandler):
           "filename": img_path.name,
           "cam_name": cam,
           "folder": img_path.parts[-2],
-          "score": res["score"],
+          "score": res["score"] if "score" in res else None,
+          "text": res["text"] if "text" in res else None,
         })
       image_data = image_data[start:start+count]
       response_data = {

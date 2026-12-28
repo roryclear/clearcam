@@ -14,6 +14,7 @@ from utils.clip_tokenizer import SimpleTokenizer
 import math
 from clearcam import event_img_info
 from utils.clip_tokenizer import SimpleTokenizer
+from difflib import SequenceMatcher
 
 class Blank: pass
 
@@ -249,6 +250,21 @@ class ObjectFinder:
       if not embeddings:
         print("No embeddings available.")
         return []
+
+      text_results = []
+      if query:
+        texts = self.embeddings.get("texts", {})
+        print("rory texts =",texts)
+        for path, descriptions in texts.items():
+          normalized_path = path.replace("\\", "/")
+          if cam_name and f"/cameras/{cam_name}/" not in normalized_path: continue
+          if timestamp and f"/objects/{timestamp}/" not in normalized_path and "/objects/video/" not in normalized_path: continue
+          for text in descriptions:
+            print("rory", text, SequenceMatcher(None, query.lower(), text.lower()).ratio(), query)
+            if SequenceMatcher(None, query.lower(), text.lower()).ratio() >= 0.9:
+              text_results.append({"path": path, "text": text})
+              break
+
       if query_embedding is None:
         query_embedding = self.model._encode_text(query)
         query_embedding = query_embedding.numpy()
@@ -276,7 +292,7 @@ class ObjectFinder:
       else:
         results = [{"path": item["path"], "score": item["score"]} for item in all_similarities]
       results.sort(key=lambda x: x["score"], reverse=True)
-      return results[:top_k]
+      return (text_results + results)[:top_k]
 
     def _load_all_embeddings(self, embedding_type="objects"):
       total_loaded = 0
