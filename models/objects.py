@@ -254,14 +254,13 @@ class ObjectFinder:
       text_results = []
       if query:
         texts = self.embeddings.get("texts", {})
-        print("rory texts =",texts)
         for path, descriptions in texts.items():
           normalized_path = path.replace("\\", "/")
           if cam_name and f"/cameras/{cam_name}/" not in normalized_path: continue
           if timestamp and f"/objects/{timestamp}/" not in normalized_path and "/objects/video/" not in normalized_path: continue
           for text in descriptions:
             print("rory", text, SequenceMatcher(None, query.lower(), text.lower()).ratio(), query)
-            if SequenceMatcher(None, query.lower(), text.lower()).ratio() >= 0.9:
+            if SequenceMatcher(None, query.lower(), text.lower()).ratio() >= 0.5:
               text_results.append({"path": path, "text": text})
               break
 
