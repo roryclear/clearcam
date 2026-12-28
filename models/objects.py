@@ -20,7 +20,6 @@ class Blank: pass
 class OpenCLIP:
   def __init__(self, base_path="data/cameras"):
     self.base_path = base_path
-    self.embeddings = {"objects": {}, "faces": {}, "texts": {}}
     self.tokenizer = SimpleTokenizer()
     self.text_projection = Tensor.empty(768, 768)
     self.positional_embedding_text = Tensor.empty(77, 768)
