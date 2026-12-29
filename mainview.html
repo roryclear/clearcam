@@ -3492,7 +3492,6 @@
       const container = document.getElementById("settingsContainer");
       container.innerHTML = "";
       Object.entries(settings).forEach(([key, value]) => {
-      if (key === "use_ocr") return; // todo remove when ocr ready
       const labelMap = {
         "use_clip": "OpenCLIP Search",
         "use_face": "Face Detection (Experimental)",
