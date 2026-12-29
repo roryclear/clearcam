@@ -5,7 +5,6 @@ from tinygrad.helpers import fetch
 from tinygrad.dtype import dtypes
 import numpy as np
 import cv2
-from utils.helpers import jit_infer
 from models.blazeface import BlazeFace
 from models.adaface import ADAFACE
 from models.paddle import PaddleOCR
@@ -13,14 +12,13 @@ from tinygrad.nn.state import safe_load, load_state_dict
 from utils.clip_tokenizer import SimpleTokenizer
 import math
 from clearcam import event_img_info
-from utils.clip_tokenizer import SimpleTokenizer
+from difflib import SequenceMatcher
 
 class Blank: pass
 
 class OpenCLIP:
   def __init__(self, base_path="data/cameras"):
     self.base_path = base_path
-    self.embeddings = {"objects": {}, "faces": {}}
     self.tokenizer = SimpleTokenizer()
     self.text_projection = Tensor.empty(768, 768)
     self.positional_embedding_text = Tensor.empty(77, 768)
@@ -173,7 +171,7 @@ def encode_text(model, text):
 class ObjectFinder:
     def __init__(self, base_path="data/cameras"):
       self.base_path = base_path
-      self.embeddings = {"objects": {}, "faces": {}}
+      self.embeddings = {"objects": {}, "faces": {}, "texts": {}}
       self.clip = False # todo, should be able to init at start
       self.face = False # todo
       self.ocr = False
@@ -250,6 +248,20 @@ class ObjectFinder:
       if not embeddings:
         print("No embeddings available.")
         return []
+
+      text_results = []
+      if query:
+        texts = self.embeddings.get("texts", {})
+        for path, descriptions in texts.items():
+          normalized_path = path.replace("\\", "/")
+          if cam_name and f"/cameras/{cam_name}/" not in normalized_path: continue
+          if timestamp and f"/objects/{timestamp}/" not in normalized_path and "/objects/video/" not in normalized_path: continue
+          for text in descriptions:
+            if SequenceMatcher(None, query.lower(), text.lower()).ratio() >= 0.5:
+              text_results.append({"path": path, "text": text})
+              break
+        text_results.sort(key=lambda x: SequenceMatcher(None, query.lower(), x["text"].lower()).ratio(), reverse=True)
+
       if query_embedding is None:
         query_embedding = self.model._encode_text(query)
         query_embedding = query_embedding.numpy()
@@ -264,21 +276,20 @@ class ObjectFinder:
         filename = os.path.basename(path)
         if filename.lower().endswith((".jpg")):
           object_id = event_img_info(filename.split(".jpg")[0])["object_id"] if "_" in filename else None
-          all_similarities.append((path, similarity, object_id))
-      
-      if any(item[2] for item in all_similarities):
-        best_per_id = {}
-        for path, score, object_id in all_similarities:
-          if object_id is not None:
-            if object_id not in best_per_id or score > best_per_id[object_id][1]:
-              best_per_id[object_id] = (path, score)
+          all_similarities.append({"path": path, "score": similarity, "object_id": object_id})
 
-        items_without_id = [(path, score) for path, score, object_id in all_similarities if object_id is None]
+      if any(item["object_id"] for item in all_similarities):
+        best_per_id = {}
+        for item in all_similarities:
+          if item["object_id"] is not None:
+            if item["object_id"] not in best_per_id or item["score"] > best_per_id[item["object_id"]]["score"]:
+              best_per_id[item["object_id"]] = {"path": item["path"], "score": item["score"]}
+        items_without_id = [{"path": item["path"], "score": item["score"]} for item in all_similarities if item["object_id"] is None]
         results = list(best_per_id.values()) + items_without_id
       else:
-        results = [(path, score) for path, score, _ in all_similarities]
-      results.sort(key=lambda x: x[1], reverse=True)
-      return results[:top_k]
+        results = [{"path": item["path"], "score": item["score"]} for item in all_similarities]
+      results.sort(key=lambda x: x["score"], reverse=True)
+      return (text_results + results)[:top_k]
 
     def _load_all_embeddings(self, embedding_type="objects"):
       total_loaded = 0
@@ -305,5 +316,5 @@ class ObjectFinder:
       for k in stale_keys: del target_embeddings[k]
 
       print(f"\nTotal {embedding_type} embeddings loaded: {total_loaded}")
-      # todo, dont love this, ignore blank text detections!
+      # todo, dont love this, ignore blank text detections! this means we can't do texts alone too?
       if embedding_type == "objects" and self.ocr is not None: self._load_all_embeddings("texts")

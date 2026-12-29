@@ -3178,10 +3178,7 @@
         }
 
         if (data.images && data.images.length > 0) {
-          if (data.images[0].score !== undefined) {
-            data.images.sort((a, b) => b.score - a.score);
-          }
-          else if (!currentImageSearchText && !uploadedImageData && !currentSimilarImage) {
+          if (data.images[0].score !== undefined && !currentImageSearchText && !uploadedImageData && !currentSimilarImage) {
             data.images.sort((a, b) => {
               if (a.folder !== b.folder) {
                 return b.folder.localeCompare(a.folder);
@@ -3203,7 +3200,8 @@
           [...data.images].forEach(img => {
           const timeStr = secondsToTimeString(img.timestamp);
           const hasScore = typeof img.score === 'number';
-          const scoreHtml = hasScore ? ` | Match: ${img.score.toFixed(2)}` : '';
+          const hasText = typeof img.text === 'string';
+          const scoreHtml = hasText ? ` | ${img.text}` : (hasScore ? ` | Match: ${img.score.toFixed(2)}` : '');
 
           html += `
             <div class="event-image-item">
