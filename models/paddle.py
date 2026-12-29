@@ -123,7 +123,6 @@ class PaddleOCR:
     unclip_ratio = 1.5
     src_height, src_width = target_sizes
     mask = prediction > threshold
-    st = time.time()
     boxes = _boxes_from_bitmap(prediction, mask, src_width, src_height, box_threshold, unclip_ratio, min_size, max_candidates, image_size=self.image_size)
     det_results = boxes.astype(np.int16, copy=False) # todo
     dt_boxes = np.array(det_results)
