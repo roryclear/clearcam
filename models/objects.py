@@ -252,15 +252,24 @@ class ObjectFinder:
       text_results = []
       if query:
         texts = self.embeddings.get("texts", {})
+        best_text_per_id = {}
         for path, descriptions in texts.items():
           normalized_path = path.replace("\\", "/")
           if cam_name and f"/cameras/{cam_name}/" not in normalized_path: continue
           if timestamp and f"/objects/{timestamp}/" not in normalized_path and "/objects/video/" not in normalized_path: continue
           for text in descriptions:
-            if SequenceMatcher(None, query.lower(), text.lower()).ratio() >= 0.5:
-              text_results.append({"path": path, "text": text})
-              break
-        text_results.sort(key=lambda x: SequenceMatcher(None, query.lower(), x["text"].lower()).ratio(), reverse=True)
+            score = SequenceMatcher(None, query.lower(), text.lower()).ratio()
+            if score >= 0.5:
+              filename = os.path.basename(path)
+              object_id = event_img_info(filename.split(".jpg")[0])["object_id"] if filename.lower().endswith(".jpg") and "_" in filename else None
+              item = {"path": path, "text": text, "score": score, "object_id": object_id}
+              if object_id is not None:
+                if object_id not in best_text_per_id or score > best_text_per_id[object_id]["score"]:
+                  best_text_per_id[object_id] = item
+              else:
+                text_results.append(item)
+        text_results.extend(best_text_per_id.values())
+        text_results.sort(key=lambda x: x["score"], reverse=True)
 
       if query_embedding is None:
         query_embedding = self.model._encode_text(query)

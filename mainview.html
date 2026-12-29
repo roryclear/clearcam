@@ -2421,11 +2421,11 @@
       const tooltip = uploadContainer.querySelector('.tooltip');
       imageUploadLabel.style.display = features.use_clip ? 'flex' : 'none';
       faceUploadLabel.style.display = features.use_face ? 'flex' : 'none';
-      searchInput.style.display = features.use_clip ? 'inline-block' : 'none';
+      searchInput.style.display = (features.use_clip  || features.use_ocr) ? 'inline-block' : 'none';
       const searchButton = document.getElementById('searchButton');
-      searchButton.style.display = (features.use_clip || features.use_face) ? 'flex' : 'none';
+      searchButton.style.display = (features.use_clip || features.use_face || features.use_ocr) ? 'flex' : 'none';
       const clearButton = document.getElementById('clearButton');
-      clearButton.style.display = (features.use_clip || features.use_face) ? 'flex' : 'none';
+      clearButton.style.display = (features.use_clip || features.use_face || features.use_ocr) ? 'flex' : 'none';
       const tooltipText = tooltip.querySelector('.tooltiptext');
       if (features.use_clip && features.use_face) {
         tooltipText.textContent = 'Use an image or face to find similar objects in your footage.';
