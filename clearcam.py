@@ -376,7 +376,7 @@ class VideoCapture:
     if (y2_new - y1_new) < 100 or (x2_new - x1_new) < 100: return # too small
     crop = self.last_frames[cam_name][-1][y1_new:y2_new, x1_new:x2_new]
     cv2.imwrite(str(object_filename), crop)
-    if global_settings.use_clip or global_settings.use_face: object_queue.append(object_filename)
+    if global_settings.use_clip or global_settings.use_face or global_settings.use_ocr: object_queue.append(object_filename)
 
   def frame_loop(self, cam_name):
     fail_count = 0
@@ -1117,6 +1117,9 @@ class HLSRequestHandler(BaseHTTPRequestHandler):
             # todo, string switch elsewhere!
             if image_text and global_settings.use_clip or\
               (uploaded_image or similar_img) and (global_settings.use_clip or global_settings.use_face): add_to_queue(object_finder._load_all_embeddings, "faces" if is_face else "objects")
+
+            # todo clean
+            if image_text and global_settings.use_ocr: add_to_queue(object_finder._load_all_embeddings, "texts")
             
             if uploaded_image and (global_settings.use_clip or is_face):
               results = add_to_queue(run_emb_model, object_finder, uploaded_image, start+count, cam_name, selected_dir, is_face)
@@ -1128,7 +1131,7 @@ class HLSRequestHandler(BaseHTTPRequestHandler):
               self.send_results(results, start, count)
               return
 
-            if image_text and global_settings.use_clip:
+            if image_text and (global_settings.use_clip or global_settings.use_ocr):
               results = add_to_queue(run_search, object_finder, image_text, start+count, cam_name, selected_dir)
               self.send_results(results, start, count)
               return
