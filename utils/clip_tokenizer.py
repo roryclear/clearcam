@@ -120,6 +120,8 @@ def get_pairs(word):
     """Return set of symbol pairs in a word.
     Word is represented as tuple of symbols (symbols being variable-length strings).
     """
+    if len(word) < 2:
+        return set()
     pairs = set()
     prev_char = word[0]
     for char in word[1:]:
@@ -205,7 +207,8 @@ class SimpleTokenizer(object):
     ):
         self.byte_encoder = bytes_to_unicode()
         self.byte_decoder = {v: k for k, v in self.byte_encoder.items()}
-        merges = gzip.open(bpe_path).read().decode("utf-8").split('\n')
+        with gzip.open(bpe_path, "rt", encoding="utf-8") as f:
+            merges = f.read().split('\n')
         merges = merges[1:49152-256-2+1]
         merges = [tuple(merge.split()) for merge in merges]
         vocab = list(bytes_to_unicode().values())
@@ -228,11 +231,15 @@ class SimpleTokenizer(object):
         self.eot_token_id = self.all_special_ids[1]
         self.context_length = context_length
         self.clean_fn = get_clean_fn(clean)
-        self.reduction_fn = get_reduction_mask_fn(reduction_mask) if reduction_mask else None
+        if reduction_mask:
+            raise NotImplementedError(f"reduction_mask is not supported: {reduction_mask!r}")
+        self.reduction_fn = None
 
     def bpe(self, token):
         if token in self.cache:
             return self.cache[token]
+        if not token:
+            return ''
         word = tuple(token[:-1]) + ( token[-1] + '</w>',)
         pairs = get_pairs(word)
 

@@ -39,9 +39,9 @@ def convert_x_to_bbox(x, score=None):
     Takes a bounding box in the centre form [x,y,s,r] and returns it in the form
       [x1,y1,x2,y2] where x1,y1 is the top left and x2,y2 is the bottom right
     """
-    w = np.sqrt(x[2] * x[3])
-    h = x[2] / w
-    if(score == None):
+    w = np.sqrt(max(0.0, float(x[2] * x[3])))
+    h = x[2] / w if w > 0 else 0.0
+    if score is None:
       return np.array([x[0]-w/2., x[1]-h/2., x[0]+w/2., x[1]+h/2.]).reshape((1, 4))
     else:
       return np.array([x[0]-w/2., x[1]-h/2., x[0]+w/2., x[1]+h/2., score]).reshape((1, 5))
@@ -122,7 +122,8 @@ class KalmanBoxTracker(object):
                   Estimate the track speed direction with observations \Delta t steps away
                 """
                 dist, self.velocity = speed_direction(previous_box, bbox)
-                self.avg_vel = [s + d / float(self.age) for s, d in zip(self.avg_vel, dist)]
+                denom = float(self.age) if self.age > 0 else 1.0
+                self.avg_vel = [s + d / denom for s, d in zip(self.avg_vel, dist)]
                 self.speed = abs(self.avg_vel[0]) + abs(self.avg_vel[1])
             """
               Insert new observations. This is a ugly way to maintain both self.observations
@@ -185,7 +186,7 @@ class OCSort(object):
         Returns the a similar array, where the last column is the object ID.
         NOTE: The number of objects returned may differ from the number of detections provided.
         """
-        if output_results is None:
+        if output_results is None or len(output_results) == 0:
             return np.empty((0, 5))
 
         self.frame_count += 1
@@ -193,7 +194,7 @@ class OCSort(object):
 
         scores = output_results[:, 4]
         bboxes = output_results[:, :4]  # x1y1x2y2
-        class_ids = output_results[:, 5].astype(int)
+        class_ids = output_results[:, 5].astype(int) if output_results.shape[1] > 5 else np.zeros(len(scores), dtype=int)
 
         dets = np.concatenate((bboxes, np.expand_dims(scores, axis=-1)), axis=1)
         inds_low = scores > 0.1
@@ -235,7 +236,7 @@ class OCSort(object):
             u_trks = trks[unmatched_trks]
             iou_left = self.asso_func(dets_second, u_trks)          # iou between low score detections and unmatched tracks
             iou_left = np.array(iou_left)
-            if iou_left.max() > self.iou_threshold:
+            if iou_left.size > 0 and iou_left.max() > self.iou_threshold:
                 """
                     NOTE: by using a lower threshold, e.g., self.iou_threshold - 0.1, you may
                     get a higher performance especially on MOT17/MOT20 datasets. But we keep it
@@ -256,7 +257,7 @@ class OCSort(object):
             left_trks = last_boxes[unmatched_trks]
             iou_left = self.asso_func(left_dets, left_trks)
             iou_left = np.array(iou_left)
-            if iou_left.max() > self.iou_threshold:
+            if iou_left.size > 0 and iou_left.max() > self.iou_threshold:
                 """
                     NOTE: by using a lower threshold, e.g., self.iou_threshold - 0.1, you may
                     get a higher performance especially on MOT17/MOT20 datasets. But we keep it

@@ -119,10 +119,17 @@ def ggml_data_to_tensor(t: Tensor, n: int, ggml_type: int) -> Tensor:
       return d * (bits * 2 - 1)
   raise ValueError(f"GGML type '{ggml_type}' is not supported!")
 
-def _read_unpack(fmt: str, n: int, r:io.BufferedIOBase): return struct.unpack(fmt, r.read(n))[0]
+def _read_unpack(fmt: str, n: int, r:io.BufferedIOBase):
+  data = r.read(n)
+  if len(data) != n:
+    raise EOFError(f"Unexpected end of GGUF file: expected {n} bytes, got {len(data)}")
+  return struct.unpack(fmt, data)[0]
 def read_str(r:io.BufferedIOBase): return str(r.read(read_uint64(r)), "utf-8")
 def read_arr(r:io.BufferedIOBase):
-  item_reader, n = readers[read_int32(r)], read_uint64(r)
+  typ = read_int32(r)
+  if typ not in readers:
+    raise ValueError(f"Unsupported GGUF array element type: {typ}")
+  item_reader, n = readers[typ], read_uint64(r)
   return [item_reader(r) for _ in range(n)]
 
 readers: dict[int, Callable[[io.BufferedIOBase], Any]] = { 8: read_str, 9: read_arr,
@@ -140,6 +147,8 @@ def _gguf_parse(tensor: Tensor) -> tuple[dict, dict[str, Tensor]]:
   kv_data = {}
   for _ in range(n_kv):
     k, typ = read_str(r), read_int32(r)
+    if typ not in readers:
+      raise ValueError(f"Unsupported GGUF metadata type {typ} for key {k!r}")
     kv_data[k] = readers[typ](r)
 
   t_infos = [ (read_str(r), tuple(read_uint64(r) for _ in range(read_uint32(r))), read_int32(r), read_uint64(r)) for _ in range(n_tensors) ]
