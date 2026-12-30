@@ -46,12 +46,13 @@ def send_notif(session_token: str, text=None, body_text=None, host="https://clea
         "",
         body_text,
       ])
-    lines.extend([f"--{boundary}--", ""])
+    lines.append("")
 
     body = "\r\n".join(lines).encode("utf-8")
     if img is not None and host != "clearcam.org":
       with open(img, "rb") as f: img_data = f.read()
-      body += (f"--{boundary}\r\n"f'Content-Disposition: form-data; name="img"; filename="{os.path.basename(img)}"\r\n'f"Content-Type: image/jpeg\r\n\r\n").encode() + img_data + f"\r\n--{boundary}--\r\n".encode()
+      body += (f"--{boundary}\r\n"f'Content-Disposition: form-data; name="img"; filename="{os.path.basename(img)}"\r\n'f"Content-Type: image/jpeg\r\n\r\n").encode() + img_data + b"\r\n"
+    body += f"--{boundary}--\r\n".encode("utf-8")
 
     conn = http.client.HTTPSConnection(host) if https else  http.client.HTTPConnection(host)
     headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
@@ -83,6 +84,8 @@ def draw_bounding_boxes(orig_img_path, predictions, class_labels):
       if not isinstance(orig_img_path, np.ndarray)
       else cv2.imdecode(orig_img_path, 1)
   )
+  if orig_img is None:
+    raise ValueError(f"Failed to load image from {orig_img_path!r}")
 
   height, width, _ = orig_img.shape
   box_thickness = int((height + width) / 400)
@@ -90,7 +93,9 @@ def draw_bounding_boxes(orig_img_path, predictions, class_labels):
   object_count = defaultdict(int)
   
   for pred in predictions:
-    if len(pred) == 7: x1, y1, x2, y2, conf, class_id, track_id = pred
+    if len(pred) != 7:
+        continue
+    x1, y1, x2, y2, conf, class_id, track_id = pred
     if conf == 0:
         continue
 
@@ -138,6 +143,8 @@ def resize(img, new_size):
 
 def export_clip(stream_dir, output_path: Path, live=False, length=5, end=0, start=None):
   segments = sorted(stream_dir.glob("*.m4s"), key=os.path.getmtime)
+  if not segments:
+    raise FileNotFoundError(f"No .m4s segments found in {stream_dir}")
   recent_segments = deque()
   first_segment_time = os.path.getmtime(segments[0])
   if start is not None:
@@ -165,7 +172,7 @@ def export_clip(stream_dir, output_path: Path, live=False, length=5, end=0, star
         ffmpeg_path,
         "-y",
         "-i", str(combined_path),
-        *(["-vf", "scale=-2:240,fps=24,format=yuv420p", "-preset", "veryslow",] if live else []),
+        *(["-vf", "scale=-2:240,fps=24,format=yuv420p"] if live else []),
         "-c:v", "libx264",
         "-pix_fmt", "yuv420p",
         "-preset", "veryslow",
@@ -174,18 +181,21 @@ def export_clip(stream_dir, output_path: Path, live=False, length=5, end=0, star
         str(output_path)
       ]
       subprocess.run(command, check=True)
-      if output_path.stat().st_size < 9*1024*1024: break
-      crf += 5
+      if output_path.stat().st_size < 9*1024*1024 or crf >= 51: break
+      crf = min(crf + 5, 51)
 
   finally:
     if combined_path.exists(): combined_path.unlink()
 
 def export_and_upload(cam_name, thumbnail, userID, key, start=None, end=0, length=20):
     os.makedirs(BASE_DIR / "cameras" / cam_name / "event_clips", exist_ok=True)
-    mp4_filename = BASE_DIR / "cameras" / f"{cam_name}/event_clips/{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.mp4"
-    temp_output = BASE_DIR / "cameras" / f"{cam_name}/event_clips/{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}_temp.mp4"
-    export_clip(BASE_DIR / "cameras" / f"{cam_name}/streams/{datetime.now().strftime('%Y-%m-%d')}", Path(mp4_filename), length=length, start=start, end=end)
-    subprocess.run(['ffmpeg', '-i', mp4_filename, '-i', str(thumbnail), '-map', '0', '-map', '1', '-c', 'copy', '-disposition:v:1', 'attached_pic', '-y', temp_output])
+    now = datetime.now()
+    timestamp = now.strftime('%Y-%m-%d_%H-%M-%S')
+    mp4_filename = BASE_DIR / "cameras" / f"{cam_name}/event_clips/{timestamp}.mp4"
+    temp_output = BASE_DIR / "cameras" / f"{cam_name}/event_clips/{timestamp}_temp.mp4"
+    export_clip(BASE_DIR / "cameras" / f"{cam_name}/streams/{now.strftime('%Y-%m-%d')}", Path(mp4_filename), length=length, start=start, end=end)
+    ffmpeg_path = find_ffmpeg()
+    subprocess.run([ffmpeg_path, '-i', mp4_filename, '-i', str(thumbnail), '-map', '0', '-map', '1', '-c', 'copy', '-disposition:v:1', 'attached_pic', '-y', temp_output], check=True)
     os.replace(temp_output, mp4_filename)
     encrypt_file(Path(mp4_filename), Path(f"""{mp4_filename}.aes"""), key)
     upload_file(Path(f"{mp4_filename}.aes"), userID)
@@ -251,6 +261,7 @@ def upload_file(file_path: Path, session_token: str):
         return False
     success = False
     for attempt in range(10):
+        conn = None
         try:
             url_parts = urllib.parse.urlparse(presigned_url)
             if url_parts.scheme == 'https':
@@ -262,20 +273,21 @@ def upload_file(file_path: Path, session_token: str):
                 "Content-Type": "application/octet-stream",
                 "Content-Length": str(file_size)
             }
-            conn.request("PUT", url_parts.path + "?" + url_parts.query, body=file_data, headers=headers)
+            request_target = f"{url_parts.path}?{url_parts.query}" if url_parts.query else url_parts.path
+            conn.request("PUT", request_target, body=file_data, headers=headers)
             upload_response = conn.getresponse()
             
             if 200 <= upload_response.status < 300:
-                os.unlink(file_path) # todo remove on failure or success
                 print(f"File uploaded successfully on attempt {attempt + 1}")
                 success = True
-                conn.close()
                 break
             else:
                 print(f"Upload failed with status {upload_response.status} on attempt {attempt + 1}")
-                conn.close()
         except Exception as e:
             print(f"Upload error on attempt {attempt + 1}: {e}")
+        finally:
+            if conn is not None:
+                conn.close()
         if attempt < 3: time.sleep(10 * attempt)
 
     try:

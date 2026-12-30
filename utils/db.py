@@ -10,6 +10,7 @@ VERSION = 1
 def db_connection():
   global _db_connection
   if _db_connection is None:
+    os.makedirs(os.path.dirname(CACHEDB), exist_ok=True)
     _db_connection = sqlite3.connect(CACHEDB, timeout=60, isolation_level=None, check_same_thread=False)
     with contextlib.suppress(sqlite3.OperationalError):
       _db_connection.execute("PRAGMA journal_mode=WAL").fetchone()
@@ -67,7 +68,7 @@ def diskcache_delete(table: str, key: dict|str|int, id: int|str|None = None):
   finally:
     cur.close()
 
-def diskcache_get(table: str, key: str|None, id: str|None = None) -> Any:
+def diskcache_get(table: str, key: dict|str|int|None, id: str|None = None) -> Any:
   cur = db_connection().cursor()
   try:
     if key is None:
@@ -84,16 +85,19 @@ def diskcache_get(table: str, key: str|None, id: str|None = None) -> Any:
       for k in list(out.keys()):
         if isinstance(out[k], dict) and len(out[k]) == 1 and "1" in out[k]: out[k] = out[k]["1"]
       return out
+    key_dict = {"key": key} if not isinstance(key, dict) else key
+    where_clause = " AND ".join(f"{x}=?" for x in key_dict.keys())
+    key_vals = tuple(key_dict.values())
     if id is not None:
       try:
-        res = cur.execute(f"SELECT val FROM '{table}_{VERSION}' WHERE key=? AND id=?", (key, str(id)))
+        res = cur.execute(f"SELECT val FROM '{table}_{VERSION}' WHERE {where_clause} AND id=?", key_vals + (str(id),))
         row = res.fetchone()
         return pickle.loads(row[0]) if row else None
       except sqlite3.OperationalError:
           return {}
     else:
       try:
-          res = cur.execute(f"SELECT id, val FROM '{table}_{VERSION}' WHERE key=?", (key,))
+          res = cur.execute(f"SELECT id, val FROM '{table}_{VERSION}' WHERE {where_clause}", key_vals)
           rows = res.fetchall()
       except sqlite3.OperationalError:
           return {}

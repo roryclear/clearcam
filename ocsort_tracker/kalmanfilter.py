@@ -108,9 +108,11 @@ class KalmanFilter(object):
             return
         if not self.observed and self.attr_saved: self.unfreeze()
         self.observed = True
-        R = self.R
+        if R is None:
+            R = self.R
         z = reshape_z(z, self.dim_z, self.x.ndim)
-        H = self.H
+        if H is None:
+            H = self.H
         self.y = z - dot(H, self.x)
         PHT = dot(self.P, H.T)
         self.S = dot(H, PHT) + R

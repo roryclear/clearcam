@@ -7,10 +7,19 @@ PUSHOVER_USER = "PUT_YOUR_TOKEN_HERE"
 
 class Handler(BaseHTTPRequestHandler):
   def do_POST(self):
-    length = int(self.headers.get("Content-Length", 0))
+    try:
+      length = int(self.headers.get("Content-Length", 0))
+    except ValueError:
+      self.send_response(400)
+      self.end_headers()
+      return
     body = self.rfile.read(length)
     content_type = self.headers.get("Content-Type", "")
-    boundary = content_type.split("boundary=", 1)[1].encode()
+    if "boundary=" not in content_type:
+      self.send_response(400)
+      self.end_headers()
+      return
+    boundary = content_type.split("boundary=", 1)[1].split(";", 1)[0].strip().encode()
     parts = body.split(b"--" + boundary)
 
     text = None
@@ -41,7 +50,8 @@ class Handler(BaseHTTPRequestHandler):
     print("text:", text)
     print("body_text:", body_text)
     print("img:", img_filename, len(img) if img else None)
-    if body_text is not None: text += " " + body_text
+    if body_text is not None:
+      text = f"{text} {body_text}" if text is not None else body_text
     if img is not None:
       with open("received.jpg", "wb") as f: f.write(img)
 
