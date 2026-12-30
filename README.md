@@ -14,35 +14,27 @@
 <img src="images/zone.PNG" alt="Zone" width="400" />
 </td>
 </tr>
-
 <tr>
-  <td colspan="2" align="center" style="padding-top: 12px;">
-    <div style="margin-bottom: 8px; font-weight: bold;">
-      Search for events with natural language
-    </div>
+  <td colspan="2" align="center">
     <img src="images/sonata.PNG" alt="Sonata" style="width:100%; max-width:1000px;" />
   </td>
 </tr>
 <tr>
-  <td colspan="2" align="center" style="padding-top: 12px;">
-    <div style="margin-bottom: 8px; font-weight: bold;">
-      *New* Search for events by detected text
-    </div>
+  <td colspan="2" align="center">
     <img src="images/ocr_search.png" alt="OCR Search" style="width:100%; max-width:1000px;" />
   </td>
 </tr>
 <tr>
-  <td align="center" style="width:60%; padding-right:10px;">
-    <img src="images/shenzhen.jpg" alt="Shenzhen" width="100%" style="width:100%; display:block;" />
+  <td align="center" style="padding-right: 10px;">
+    <img src="images/shenzhen.jpg" alt="Shenzhen" width="600" />
   </td>
-  <td align="center" style="width:40%;">
-    <img src="images/jazz_zoom.jpg" alt="Jazz" width="100%" style="width:100%; display:block;" />
+  <td align="center">
+    <img src="images/jazz.jpg" alt="Jazz" width="300" />
   </td>
 </tr>
 <tr>
   <td colspan="2" align="center" style="padding: 20px 0;">
     <div style="margin-bottom: 8px; font-weight: bold;">
-      *NEW* AI Notification Summaries with Qwen3 VL
     </div>
     <img src="images/notif.jpg" alt="Notification" width="400" />
   </td>
@@ -156,6 +148,7 @@ https://x.com/RoryClear/status/1959249250811785405
 - Receive notifications on events (objects/people detected).
 - View event clips remotely.
 - End-to-end encryption on all data.
+
 ## How to Sign Up
 
 Visit [clearcam.org](https://www.clearcam.org) to sign up, or upgrade to premium in the iOS app.
