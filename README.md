@@ -27,10 +27,10 @@
 </tr>
 <tr>
   <td align="center" style="padding-right: 10px;">
-    <img src="images/shenzhen.jpg" alt="Shenzhen" width="400" />
+    <img src="images/shenzhen.jpg" alt="Shenzhen" width="600" />
   </td>
   <td align="center">
-    <img src="images/jazz.jpg" alt="Jazz" width="400" />
+    <img src="images/jazz.jpg" alt="Jazz" width="300" />
   </td>
 </tr>
 <tr>
