@@ -3217,7 +3217,7 @@
 
               <div class="event-image-actions">
                 ${
-                  hasScore
+                  hasScore && !hasText
                     ? `
                       <button title="Search Similar"
                               onclick="searchWithImage('${img.url}')">
