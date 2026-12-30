@@ -36,6 +36,7 @@
 </tr>
 <tr>
   <td colspan="2" align="center" style="padding: 20px 0;">
+    <h3><b>Get notifications, clips, and AI summaries sent to your phone!</b></h3>
     <div style="margin-bottom: 8px; font-weight: bold;">
     </div>
     <img src="images/notif.jpg" alt="Notification" width="400" />
