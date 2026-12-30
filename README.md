@@ -14,14 +14,14 @@
 <img src="images/zone.PNG" alt="Zone" width="400" />
 </td>
 </tr>
+Search for events using natural language
 <tr>
-  Search for events using natural language
   <td colspan="2" align="center">
     <img src="images/sonata.PNG" alt="Sonata" style="width:100%; max-width:1000px;" />
   </td>
 </tr>
+*New* Search for detected text!
 <tr>
-  *New* Search for detected text!
   <td colspan="2" align="center">
     <img src="images/ocr_search.png" alt="OCR Search" style="width:100%; max-width:1000px;" />
   </td>
