@@ -22,7 +22,7 @@
 </tr>
 <tr>
   <td colspan="2" align="center">
-    <h3><b><em>New</em> Search for events by detected text</b></h3>
+    <h3><b>*New* Search for events by detected text</b></h3>
     <img src="images/ocr_search.png" alt="OCR Search" style="width:100%; max-width:1000px;" />
   </td>
 </tr>
