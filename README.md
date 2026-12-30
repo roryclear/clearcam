@@ -16,11 +16,13 @@
 </tr>
 <tr>
   <td colspan="2" align="center">
+    <div style="margin-bottom: 8px; font-weight: bold;">Search for events with natural language</div>
     <img src="images/sonata.PNG" alt="Sonata" style="width:100%; max-width:1000px;" />
   </td>
 </tr>
 <tr>
   <td colspan="2" align="center">
+    <div style="margin-bottom: 8px; font-weight: bold;"><em>New</em> Search for events by detected text</div>
     <img src="images/ocr_search.png" alt="OCR Search" style="width:100%; max-width:1000px;" />
   </td>
 </tr>
