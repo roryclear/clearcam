@@ -21,6 +21,19 @@
   </td>
 </tr>
 <tr>
+  <td colspan="2" align="center">
+    <img src="images/ocr_search.png" alt="OCR Search" style="width:100%; max-width:1000px;" />
+  </td>
+</tr>
+<tr>
+  <td align="center" style="padding-right: 10px;">
+    <img src="images/shenzhen.jpg" alt="Shenzhen" width="400" />
+  </td>
+  <td align="center">
+    <img src="images/jazz.jpg" alt="Jazz" width="400" />
+  </td>
+</tr>
+<tr>
   <td colspan="2" align="center" style="padding: 20px 0;">
     <div style="margin-bottom: 8px; font-weight: bold;">
       *NEW* AI Notification Summaries with Qwen3 VL
@@ -53,10 +66,10 @@
 </tr>
 <tr>
   <td align="center">
-    <img src="images/fire_notif.jpg" alt="Fiesta Notification" width="400" />
+    <img src="images/fire_notif.jpg" alt="Fire Notification" width="400" />
   </td>
   <td align="center">
-    <img src="images/fire_clip.jpg" alt="Fiesta Clip" width="400" />
+    <img src="images/fire_clip.jpg" alt="Fire Clip" width="400" />
   </td>
 </tr>
 </table>
