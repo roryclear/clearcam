@@ -175,6 +175,7 @@ class VideoCapture:
     self.prev_time = {}
     self.current_stream_dir_raw = {}
     self.pred_occs = {}
+    self.max_object_areas = {}
     self.tracker = {}
     self.cap = {}
     self.src_fps = {}
@@ -222,6 +223,7 @@ class VideoCapture:
     self.last_preview_time[cam_name] = None
     self.last_counter_update[cam_name] = time.time()
     self.pred_occs[cam_name] = {}
+    self.max_object_areas[cam_name] = {}
     self.hls_proc[cam_name], self.proc[cam_name] = self._open_ffmpeg(cam_name)
     self.tracker[cam_name] = ocsort.OCSort(max_age=100)
     self.count[cam_name] = 0
@@ -560,10 +562,13 @@ class VideoCapture:
     online_targets = [p for p in online_targets if (classes is None or str(int(p.class_id)) in classes)]
     preds = []
     for x in online_targets:
+      obj_size = x.tlwh[2] * x.tlwh[3] # size of obj
       if x.tracklet_len < 1: continue # dont alert for 1 frame, too many false positives.  
       # add to objects, regarless of speed
       if x.track_id not in self.pred_occs[cam_name]: self.pred_occs[cam_name][x.track_id] = [time.time()]
-      if (len(self.pred_occs[cam_name][x.track_id]) < 10) or (len(self.pred_occs[cam_name][x.track_id]) < 20 and (time.time() - self.pred_occs[cam_name][x.track_id][-1]) > 1) or (time.time() - self.pred_occs[cam_name][x.track_id][-1]) > 10: # todo clean
+      if ((len(self.pred_occs[cam_name][x.track_id]) < 10) or (len(self.pred_occs[cam_name][x.track_id]) < 20 and (time.time() - self.pred_occs[cam_name][x.track_id][-1]) > 1) or (time.time() - self.pred_occs[cam_name][x.track_id][-1]) > 10) or\
+      obj_size > self.max_object_areas[cam_name].get(x.track_id, 0) * 1.5: # todo clean
+        if obj_size > self.max_object_areas[cam_name].get(x.track_id, 0) * 1.5: self.max_object_areas[cam_name][x.track_id] = obj_size
         self. pred_occs[cam_name][x.track_id].append(time.time())
         ts = round((self.cap[cam_name].get(cv2.CAP_PROP_POS_FRAMES) / self.src_fps[cam_name]) - 5,1) if self.vod[cam_name] else round((time.time() - self.start_time[cam_name] - 5),1)
         self.save_object(x, ts, cam_name=cam_name)
