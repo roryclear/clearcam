@@ -14,16 +14,30 @@
 <img src="images/zone.PNG" alt="Zone" width="400" />
 </td>
 </tr>
-
 <tr>
   <td colspan="2" align="center">
+    <h3><b>Search for events with natural language</b></h3>
     <img src="images/sonata.PNG" alt="Sonata" style="width:100%; max-width:1000px;" />
   </td>
 </tr>
 <tr>
+  <td colspan="2" align="center">
+    <h3><b>*New* Search for events by detected text</b></h3>
+    <img src="images/ocr_search.png" alt="OCR Search" style="width:100%; max-width:1000px;" />
+  </td>
+</tr>
+<tr>
+  <td align="center" style="padding-right: 10px;">
+    <img src="images/shenzhen.jpg" alt="Shenzhen" width="600" />
+  </td>
+  <td align="center">
+    <img src="images/jazz.jpg" alt="Jazz" width="300" />
+  </td>
+</tr>
+<tr>
   <td colspan="2" align="center" style="padding: 20px 0;">
+    <h3><b>Get notifications, clips, and AI summaries sent to your phone!</b></h3>
     <div style="margin-bottom: 8px; font-weight: bold;">
-      *NEW* AI Notification Summaries with Qwen3 VL
     </div>
     <img src="images/notif.jpg" alt="Notification" width="400" />
   </td>
@@ -53,10 +67,10 @@
 </tr>
 <tr>
   <td align="center">
-    <img src="images/fire_notif.jpg" alt="Fiesta Notification" width="400" />
+    <img src="images/fire_notif.jpg" alt="Fire Notification" width="400" />
   </td>
   <td align="center">
-    <img src="images/fire_clip.jpg" alt="Fiesta Clip" width="400" />
+    <img src="images/fire_clip.jpg" alt="Fire Clip" width="400" />
   </td>
 </tr>
 </table>
