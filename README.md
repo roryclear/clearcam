@@ -14,13 +14,14 @@
 <img src="images/zone.PNG" alt="Zone" width="400" />
 </td>
 </tr>
-
 <tr>
+  Search for events using natural language
   <td colspan="2" align="center">
     <img src="images/sonata.PNG" alt="Sonata" style="width:100%; max-width:1000px;" />
   </td>
 </tr>
 <tr>
+  *New* Search for detected text!
   <td colspan="2" align="center">
     <img src="images/ocr_search.png" alt="OCR Search" style="width:100%; max-width:1000px;" />
   </td>
@@ -36,7 +37,6 @@
 <tr>
   <td colspan="2" align="center" style="padding: 20px 0;">
     <div style="margin-bottom: 8px; font-weight: bold;">
-      *NEW* AI Notification Summaries with Qwen3 VL
     </div>
     <img src="images/notif.jpg" alt="Notification" width="400" />
   </td>
